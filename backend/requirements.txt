@@ -6,6 +6,7 @@ sqlalchemy
 flask-sqlalchemy
 flask-migrate
 pymysql
+cryptography
 flask-limiter
 openpyxl
 python-docx
