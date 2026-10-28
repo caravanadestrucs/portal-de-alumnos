@@ -239,39 +239,49 @@ def create_app(config_name=None):
 # Crear aplicación
 app = create_app()
 
-# Inicializar base de datos (crea tablas y admin por defecto)
-with app.app_context():
-    db.create_all()
-    
-    # Crear admin por defecto si no existe
-    from models import Admin
-    if not Admin.query.first():
-        admin = Admin(
-            username='admin',
-            email='admin@universidadfv.edu.mx',
-            nombre='Administrador Principal'
-        )
-        admin.set_password('admin' + '123')
-        db.session.add(admin)
+# Initialize database (create tables and default admin).
+# NOTE (MySQL migration): the DB server may be unreachable at import time
+# (offline tooling, container startup ordering). Bootstrap failures are
+# logged, not fatal; the app still imports so healthchecks/tests can run.
+try:
+    with app.app_context():
+        db.create_all()
+
+        # Crear admin por defecto si no existe
+        from models import Admin
+        if not Admin.query.first():
+            admin = Admin(
+                username='admin',
+                email='admin@universidadfv.edu.mx',
+                nombre='Administrador Principal'
+            )
+            admin.set_password('admin' + '123')
+            db.session.add(admin)
+            db.session.commit()
+            app.logger.info("Default admin created - change password on first login")
+
+        # Seed de configuración por defecto
+        from models import Config
+        defaults = {
+            'smtp_host': '',
+            'smtp_port': '587',
+            'smtp_email': '',
+            'smtp_password': '',
+            'smtp_use_tls': 'true',
+            'app_name': 'Portal de Calificaciones',
+            'app_logo_url': '',
+        }
+        for key, value in defaults.items():
+            if not Config.query.filter_by(key=key).first():
+                db.session.add(Config(key=key, value=value))
         db.session.commit()
-        app.logger.info("Default admin created - change password on first login")
-    
-    # Seed de configuración por defecto
-    from models import Config
-    defaults = {
-        'smtp_host': '',
-        'smtp_port': '587',
-        'smtp_email': '',
-        'smtp_password': '',
-        'smtp_use_tls': 'true',
-        'app_name': 'Portal de Calificaciones',
-        'app_logo_url': '',
-    }
-    for key, value in defaults.items():
-        if not Config.query.filter_by(key=key).first():
-            db.session.add(Config(key=key, value=value))
-    db.session.commit()
-    print('[OK] Configuración por defecto creada')
+        print('[OK] Configuración por defecto creada')
+except Exception as _bootstrap_exc:  # DB unreachable at import (offline/tests/startup race)
+    app.logger.warning("DB bootstrap skipped (server unreachable?): %s", _bootstrap_exc)
+    try:
+        db.session.remove()
+    except Exception:
+        pass
 
 
 if __name__ == '__main__':
