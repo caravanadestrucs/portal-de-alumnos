@@ -1,6 +1,25 @@
 version: '3.8'
 
 services:
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD:-dev_root_pass_change_me}
+      - MYSQL_DATABASE=${MYSQL_DATABASE:-portal}
+      - MYSQL_USER=${MYSQL_USER:-portal_user}
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD:-portal_pass_change_me}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-dev_root_pass_change_me}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - portal-network
+
   backend:
     build:
       context: ./backend
@@ -11,11 +30,21 @@ services:
       - portal-db:/app/instance
     environment:
       - FLASK_APP=app.py
-      - DATABASE_URL=sqlite:////app/instance/portal.db
+      - FLASK_ENV=${FLASK_ENV:-development}
+      - USE_SQLITE=${USE_SQLITE:-false}
+      - MYSQL_HOST=mysql
+      - MYSQL_PORT=3306
+      - MYSQL_USER=${MYSQL_USER:-portal_user}
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD:-portal_pass_change_me}
+      - MYSQL_DATABASE=${MYSQL_DATABASE:-portal}
+      - DATABASE_URL=${DATABASE_URL:-mysql+pymysql://portal_user:portal_pass_change_me@mysql:3306/portal}
       # URL pública del frontend para links en emails (reset de contraseña, credenciales).
       # Sin esto el backend cae a http://localhost:5173 y los emails apuntan a localhost.
       - FRONTEND_URL=https://alumnos.felipe-villa-nueva-teotitlan.site
     restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:5000/api/health"]
       interval: 30s
@@ -55,3 +84,4 @@ networks:
 
 volumes:
   portal-db:
+  mysql-data:
