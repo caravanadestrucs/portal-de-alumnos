@@ -141,11 +141,18 @@ class Materia(db.Model):
     __tablename__ = 'materias'
     
     id = db.Column(db.Integer, primary_key=True)
-    carrera_id = db.Column(db.Integer, db.ForeignKey('carreras.id', ondelete='CASCADE'), nullable=False)
+    carrera_id = db.Column(db.Integer, db.ForeignKey('carreras.id', ondelete='CASCADE'), nullable=False, index=True)
     nombre = db.Column(db.String(150), nullable=False)
     codigo = db.Column(db.String(20), nullable=False)
     creditos = db.Column(db.Integer, default=0)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    # Non-destructive integrity: same code reusable per carrera, unique within it.
+    # (Enforced at the DB level on fresh creates/migrations; pre-existing
+    # duplicates must be deduped first — see backend/MYSQL_PLAN.md step M2.)
+    __table_args__ = (
+        db.UniqueConstraint('carrera_id', 'codigo', name='uq_materia_carrera_codigo'),
+    )
     
     # Relaciones
     calificaciones = db.relationship('Calificacion', backref='materia', 
@@ -264,8 +271,8 @@ class Calificacion(db.Model):
     __tablename__ = 'calificaciones'
     
     id = db.Column(db.Integer, primary_key=True)
-    alumno_id = db.Column(db.Integer, db.ForeignKey('alumnos.id', ondelete='CASCADE'), nullable=False)
-    materia_id = db.Column(db.Integer, db.ForeignKey('materias.id', ondelete='CASCADE'), nullable=False)
+    alumno_id = db.Column(db.Integer, db.ForeignKey('alumnos.id', ondelete='CASCADE'), nullable=False, index=True)
+    materia_id = db.Column(db.Integer, db.ForeignKey('materias.id', ondelete='CASCADE'), nullable=False, index=True)
     
     # Asistencia (5 periodos)
     asistencia_1 = db.Column(db.Integer, default=0)  # 0-1
@@ -287,7 +294,7 @@ class Calificacion(db.Model):
     
     periodo = db.Column(db.String(20))  # ej: "Enero-Abril 2026"
     anio = db.Column(db.Integer)
-    periodo_id = db.Column(db.Integer, db.ForeignKey('periodos.id'), nullable=True)
+    periodo_id = db.Column(db.Integer, db.ForeignKey('periodos.id'), nullable=True, index=True)
 
     # NOTE: named periodo_obj (not periodo) — `periodo` is the legacy string
     # column and must stay untouched; a relationship named `periodo` would
@@ -298,8 +305,15 @@ class Calificacion(db.Model):
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
     # Relaciones únicas para evitar duplicados
+    # TODO(C2/H2/M2 - backfill pending, see backend/MYSQL_PLAN.md):
+    # periodo/anio legacy NULLs are NOT touched here. The composite unique
+    # below treats NULL as distinct (same in SQLite and MySQL/InnoDB), so
+    # rows with NULL periodo/anio can still duplicate logically. Do NOT add
+    # NOT NULL yet: backfill periodo_id/anio from the legacy string column
+    # first (plan steps C2/H2), then enforce. No data migration in this change.
     __table_args__ = (
         db.UniqueConstraint('alumno_id', 'materia_id', 'periodo', 'anio', name='uq_calificacion_unique'),
+        db.Index('ix_calificacion_alumno_materia', 'alumno_id', 'materia_id'),
     )
     
     @property
@@ -517,12 +531,21 @@ class Grupo(db.Model):
     
     id = db.Column(db.Integer, primary_key=True)
     nombre = db.Column(db.String(50), nullable=False)  #ej: "A", "B"
-    carrera_id = db.Column(db.Integer, db.ForeignKey('carreras.id'), nullable=False)
+    carrera_id = db.Column(db.Integer, db.ForeignKey('carreras.id'), nullable=False, index=True)
     sede_id = db.Column(db.Integer, db.ForeignKey('sedes.id'), nullable=False, index=True)
     periodo = db.Column(db.String(20), nullable=True)
     anio = db.Column(db.Integer, nullable=True)
     activo = db.Column(db.Boolean, default=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    # Non-destructive integrity: same group name reusable across different
+    # carrera/sede/periodo, unique within that tuple. periodo/anio are
+    # nullable legacy columns; NULLs compare as distinct (SQLite + MySQL),
+    # so this stays permissive until the backfill (see MYSQL_PLAN.md).
+    __table_args__ = (
+        db.UniqueConstraint('nombre', 'carrera_id', 'sede_id', 'periodo', 'anio',
+                            name='uq_grupo_nombre_carrera_sede_periodo'),
+    )
     
     # Relaciones
     carrera = db.relationship('Carrera', backref='grupos')
@@ -554,9 +577,15 @@ class GrupoIntegrante(db.Model):
     __tablename__ = 'grupo_integrantes'
     
     id = db.Column(db.Integer, primary_key=True)
-    grupo_id = db.Column(db.Integer, db.ForeignKey('grupos.id', ondelete='CASCADE'), nullable=False)
-    alumno_id = db.Column(db.Integer, db.ForeignKey('alumnos.id', ondelete='CASCADE'), nullable=False)
+    grupo_id = db.Column(db.Integer, db.ForeignKey('grupos.id', ondelete='CASCADE'), nullable=False, index=True)
+    alumno_id = db.Column(db.Integer, db.ForeignKey('alumnos.id', ondelete='CASCADE'), nullable=False, index=True)
     fecha_agregado = db.Column(db.DateTime, default=datetime.utcnow)
+
+    # Non-destructive integrity: one row per (grupo, alumno). Dedup existing
+    # duplicates before creating this constraint on a live DB (MYSQL_PLAN.md).
+    __table_args__ = (
+        db.UniqueConstraint('grupo_id', 'alumno_id', name='uq_grupo_integrante_unique'),
+    )
     
     # Relaciones
     alumno = db.relationship('Alumno', backref='grupos_asociados')
@@ -603,7 +632,7 @@ class Asignacion(db.Model):
     profesor_id = db.Column(db.Integer, db.ForeignKey('profesores.id', ondelete='CASCADE'), nullable=False)
     materia_id = db.Column(db.Integer, db.ForeignKey('materias.id', ondelete='CASCADE'), nullable=False)
     grupo_id = db.Column(db.Integer, db.ForeignKey('grupos.id', ondelete='CASCADE'), nullable=False)
-    periodo_id = db.Column(db.Integer, db.ForeignKey('periodos.id'), nullable=True)
+    periodo_id = db.Column(db.Integer, db.ForeignKey('periodos.id'), nullable=True, index=True)
     
     fecha_inicio = db.Column(db.Date, nullable=False)
     fecha_fin = db.Column(db.Date, nullable=False)
@@ -642,7 +671,39 @@ class Asignacion(db.Model):
 
 # ============================================================
 # MODELO WIKI — Sede-scoped manuals
+#
+# NULL-UNIQUE CAVEAT (do NOT "fix" with a data migration here):
+# WikiPage has UNIQUE(sede_id, slug) where sede_id NULL means "global".
+# Both SQLite and MySQL/InnoDB treat NULL as distinct inside a UNIQUE
+# constraint, so the DB happily stores several ('global', NULL, 'guia')
+# rows with the same slug — the constraint does NOT enforce global-slug
+# uniqueness. Same holds for any composite UNIQUE with a nullable member
+# (e.g. Grupo.periodo/anio, Calificacion.periodo/anio).
+# Enforcement for the NULL case therefore lives at the app level:
+# routes check `sede_id IS NULL` explicitly before insert (see
+# is_wiki_slug_taken() below and routes/wiki.py create_page), and the
+# 409 response is the real uniqueness guarantee for global pages.
+# A future backfill could replace NULL with a sentinel (e.g. sede_id=0),
+# but that changes scoping semantics everywhere — explicitly out of scope.
 # ============================================================
+def is_wiki_slug_taken(sede_id, slug, exclude_id=None):
+    """App-level uniqueness check for (sede_id, slug), NULL-safe.
+
+    The DB UNIQUE(sede_id, slug) ignores NULL==NULL, so this helper is the
+    temporary enforcement for global pages (sede_id IS NULL). Returns True
+    when another page already owns the pair. `exclude_id` skips one row
+    (useful for updates that must not collide with themselves).
+    """
+    query = WikiPage.query.filter(WikiPage.slug == slug)
+    if sede_id is None:
+        query = query.filter(WikiPage.sede_id.is_(None))
+    else:
+        query = query.filter(WikiPage.sede_id == sede_id)
+    if exclude_id is not None:
+        query = query.filter(WikiPage.id != exclude_id)
+    return query.first() is not None
+
+
 class WikiPage(db.Model):
     """Sede-scoped wiki page. sede_id NULL = global visible to all tenants."""
     __tablename__ = 'wiki_pages'
@@ -750,5 +811,19 @@ class AuditLog(db.Model):
     path = db.Column(db.String(300), nullable=False)
     target_sede_id = db.Column(db.Integer, db.ForeignKey('sedes.id', name='fk_audit_sede'), nullable=True, index=True)
     resource_ids = db.Column(db.JSON, nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+
+# ============================================================
+# HISTORIAL DE TRASLADOS — append-only (Slice 1 Task 7)
+# ============================================================
+class SedeTransferHistory(db.Model):
+    __tablename__ = 'sede_transfer_history'
+    id = db.Column(db.Integer, primary_key=True)
+    alumno_id = db.Column(db.Integer, db.ForeignKey('alumnos.id', name='fk_hist_alumno'), nullable=False, index=True)
+    origin_sede_id = db.Column(db.Integer, db.ForeignKey('sedes.id', name='fk_hist_origin'), nullable=False)
+    dest_sede_id = db.Column(db.Integer, db.ForeignKey('sedes.id', name='fk_hist_dest'), nullable=False)
+    actor_id = db.Column(db.Integer, nullable=False)
+    reason = db.Column(db.String(300), nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
 
