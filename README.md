@@ -32,7 +32,7 @@ portal de alumnos/
 
 ### Backend
 - **Python 3.10** + **Flask**
-- **SQLAlchemy** (ORM) + **SQLite** (desarrollo)
+- **SQLAlchemy** (ORM) + **MySQL 8.0** (vía docker-compose, fallback SQLite solo con `USE_SQLITE=true`)
 - **Flask-JWT-Extended** para autenticación
 - **bcrypt** para hash de contraseñas
 
@@ -54,13 +54,19 @@ portal de alumnos/
 # Clonar el proyecto
 cd "C:\Users\Dario\Desktop\portal de alumnos"
 
-# Iniciar todos los servicios
+# Copiar variables de entorno y ajustar secretos (nunca commitear valores reales)
+cp .env.example .env
+
+# Iniciar todos los servicios (MySQL + backend + frontend)
 docker-compose up --build
 
 # Acceder:
-# Frontend: http://localhost:3000
-# Backend API: http://localhost:5000
+# Frontend: http://localhost:3050
+# Backend API: http://localhost:5050
 ```
+
+> Nota: el backend usa MySQL (`mysql:8.0`, base `portal`) por defecto.
+> Solo para uso offline sin Docker: `USE_SQLITE=true`.
 
 ### Opción 2: Desarrollo Local
 
@@ -207,10 +213,22 @@ docker-compose down -v
 ```
 
 ### Estructura Docker
-- **Backend**: Python 3.10 + Flask en puerto 5000
-- **Frontend**: Node 18 + Vite dev mode en puerto 3000
+- **MySQL**: 8.0 con healthcheck, volumen `mysql-data` (interno `mysql:3306`)
+- **Backend**: Python 3.10 + Flask en puerto 5050 (host) → 5000 (contenedor)
+- **Frontend**: Node 18 + Vite dev mode en puerto 3050 (host) → 3000 (contenedor)
 - **Red**: `portal-network` (bridge)
-- **Volúmenes**: `.db` persistente, código en vivo
+- **Volúmenes**: `mysql-data` + `portal-db` (instance/wiki attachments)
+
+### Variables de entorno (DB)
+```bash
+MYSQL_HOST=mysql
+MYSQL_PORT=3306
+MYSQL_USER=portal_user
+MYSQL_PASSWORD=change_me_dev_only   # nunca commitear el valor real
+MYSQL_DATABASE=portal
+DATABASE_URL=mysql+pymysql://portal_user:change_me_dev_only@mysql:3306/portal
+USE_SQLITE=false                    # true solo para offline sin Docker
+```
 
 ## 📝 Notas de Desarrollo
 
@@ -233,7 +251,7 @@ docker-compose down -v
 - [ ] Examen de idiomas (inglés)
 - [ ] Subida de documentos (PDF)
 - [ ] Notificaciones en tiempo real
-- [ ] Migrar de SQLite a PostgreSQL para producción
+- [ ] Backfill de constraints MySQL pendientes (ver `backend/MYSQL_PLAN.md`: C2, H2, M2)
 - [ ] Tests automatizados
 
 ## 🗑️ Eliminación en Cascada
