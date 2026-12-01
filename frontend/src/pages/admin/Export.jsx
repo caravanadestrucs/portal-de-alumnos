@@ -129,7 +129,6 @@ export default function AdminExport() {
             <option value="2026-2">2026-2</option>
           </Select>
         </div>
-        <p className="text-xs text-gray-400 mt-2">Filtros se envían a api/export si existen — usa <code>downloadExcel(filtros)</code></p>
       </Card>
 
       {/* Export Options */}
@@ -139,7 +138,7 @@ export default function AdminExport() {
           return (
             <Card key={option.id} hover className="relative overflow-hidden">
               <div
-                className={`absolute top-0 right-0 w-32 h-32 rounded-full bg-gradient-to-br ${option.color} opacity-10 transform translate-x-8 -translate-y-8`}
+                className={`absolute top-4 right-4 w-24 h-24 rounded-full bg-gradient-to-br ${option.color} opacity-10`}
               />
               <div className="relative">
                 <div

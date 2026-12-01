@@ -460,7 +460,12 @@ export default function AdminGrupos() {
       {/* Modal Grupo */}
       {showModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <Card className="w-full max-w-lg">
+          <Card
+            className="w-full max-w-lg"
+            role="dialog"
+            aria-modal="true"
+            aria-label={modalMode === 'edit' ? 'Editar grupo' : 'Nuevo grupo'}
+          >
             <div className="flex items-center justify-between p-6 border-b border-gray-200">
               <h2 className="text-xl font-bold text-gray-800">
                 {modalMode === 'edit' ? 'Editar Grupo' : 'Nuevo Grupo'}
@@ -489,7 +494,7 @@ export default function AdminGrupos() {
               </div>
 
               <Select
-                label="Carrera *"
+                label="Carrera"
                 required
                 value={formData.carrera_id}
                 onChange={(e) => setFormData({ ...formData, carrera_id: parseInt(e.target.value) })}
@@ -504,7 +509,7 @@ export default function AdminGrupos() {
 
               {isGeneralAdmin ? (
                 <Select
-                  label="Sede *"
+                  label="Sede"
                   required
                   value={formData.sede_id}
                   onChange={(e) => setFormData({ ...formData, sede_id: e.target.value })}

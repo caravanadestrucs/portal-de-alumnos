@@ -356,7 +356,12 @@ export default function AdminProfesores() {
       {/* Modal */}
       {showModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <Card className="w-full max-w-lg max-h-[90vh] overflow-y-auto">
+          <Card
+            className="w-full max-w-lg max-h-[90vh] overflow-y-auto"
+            role="dialog"
+            aria-modal="true"
+            aria-label={modalMode === 'edit' ? 'Editar profesor' : 'Nuevo profesor'}
+          >
             <div className="flex items-center justify-between p-6 border-b border-gray-200">
               <h2 className="text-xl font-bold text-gray-800">
                 {modalMode === 'edit' ? 'Editar Profesor' : 'Nuevo Profesor'}
@@ -487,7 +492,7 @@ export default function AdminProfesores() {
 
               {isGeneralAdmin ? (
                 <Select
-                  label="Sede *"
+                  label="Sede"
                   required={modalMode === 'create'}
                   value={formData.sede_id}
                   onChange={(e) => setFormData({ ...formData, sede_id: e.target.value })}

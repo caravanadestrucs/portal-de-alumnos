@@ -373,7 +373,12 @@ export default function AdminAsignaciones() {
       {/* Modal */}
       {showModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <Card className="w-full max-w-lg">
+          <Card
+            className="w-full max-w-lg"
+            role="dialog"
+            aria-modal="true"
+            aria-label={modalMode === 'edit' ? 'Editar asignación' : 'Nueva asignación'}
+          >
             <div className="flex items-center justify-between p-6 border-b border-gray-200">
               <h2 className="text-xl font-bold text-gray-800">
                 {modalMode === 'edit' ? 'Editar Asignación' : 'Nueva Asignación'}
@@ -385,7 +390,7 @@ export default function AdminAsignaciones() {
 
             <form onSubmit={handleSubmit} className="p-6 space-y-4">
               <Select
-                label="Profesor *"
+                label="Profesor"
                 required
                 value={formData.profesor_id}
                 onChange={(e) => setFormData({ ...formData, profesor_id: parseInt(e.target.value) })}
@@ -399,7 +404,7 @@ export default function AdminAsignaciones() {
               </Select>
 
               <Select
-                label="Grupo *"
+                label="Grupo"
                 required
                 value={formData.grupo_id}
                 onChange={(e) => handleGrupoChange(e.target.value)}
@@ -441,7 +446,7 @@ export default function AdminAsignaciones() {
               </div>
 
               <Select
-                label="Período *"
+                label="Período"
                 required
                 value={formData.periodo_id}
                 onChange={(e) => handlePeriodoChange(e.target.value)}

@@ -249,6 +249,22 @@ try:
     with app.app_context():
         db.create_all()
 
+        # Seed idempotente de sedes para instalaciones limpias.
+        # Definiciones replicadas de scripts/seed_sedes.py: no llamamos a
+        # seed_sedes() porque esa función crea su propia app (recursión).
+        from models import Sede
+        sedes_default = [
+            {'nombre': 'Teotitlan', 'codigo': 'TEO', 'direccion': 'Teotitlan de Flores Magon, Oaxaca', 'activa': True},
+            {'nombre': 'Huautla', 'codigo': 'HUA', 'direccion': 'Huautla de Jimenez, Oaxaca', 'activa': True},
+        ]
+        sedes_creadas = False
+        for definition in sedes_default:
+            if not Sede.query.filter_by(codigo=definition['codigo']).first():
+                db.session.add(Sede(**definition))
+                sedes_creadas = True
+        if sedes_creadas:
+            db.session.commit()
+
         # Crear admin por defecto si no existe
         from models import Admin
         if not Admin.query.first():

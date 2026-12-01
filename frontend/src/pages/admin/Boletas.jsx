@@ -156,14 +156,14 @@ export default function AdminBoletas() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
           <h1 className="text-2xl font-bold text-gray-900">Boletas de Calificaciones</h1>
           <p className="text-gray-500 mt-1">
             Genera y descarga boletas de calificaciones para los alumnos
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex min-w-0 flex-wrap gap-2">
           <Button
             variant="outline"
             onClick={toggleSelectAll}
@@ -200,8 +200,8 @@ export default function AdminBoletas() {
 
       {/* Filters */}
       <Card>
-        <div className="flex gap-4 items-end">
-          <div className="flex-1">
+        <div className="flex flex-wrap gap-4 items-end">
+          <div className="min-w-0 flex-1">
             <label className="block text-sm font-medium text-gray-700 mb-1">Período</label>
             <select
               aria-label="Período"
@@ -215,7 +215,7 @@ export default function AdminBoletas() {
               ))}
             </select>
           </div>
-          <div className="flex-1">
+          <div className="min-w-0 flex-1">
             <label className="block text-sm font-medium text-gray-700 mb-1">Carrera</label>
             <select
               value={filters.carrera_id}
@@ -228,12 +228,13 @@ export default function AdminBoletas() {
               ))}
             </select>
           </div>
-          <div className="flex-1">
+          <div className="min-w-0 flex-1">
             <label className="block text-sm font-medium text-gray-700 mb-1">Buscar alumno</label>
             <div className="relative">
               <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
               <input
                 type="text"
+                aria-label="Buscar alumno"
                 placeholder="Nombre, apellido o matrícula..."
                 value={filters.search}
                 onChange={(e) => setFilters((prev) => ({ ...prev, search: e.target.value }))}
@@ -323,7 +324,7 @@ export default function AdminBoletas() {
             <p className="text-sm mt-1">Los alumnos deben tener calificaciones registradas para generar boletas</p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="max-w-full overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-gray-200">

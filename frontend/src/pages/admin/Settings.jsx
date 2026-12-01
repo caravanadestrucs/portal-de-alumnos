@@ -221,6 +221,7 @@ export default function AdminSettings() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? 'Ocultar contraseña SMTP' : 'Mostrar contraseña SMTP'}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
                 >
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -249,20 +250,21 @@ export default function AdminSettings() {
           </div>
 
           {/* Save button */}
-          <div className="flex items-center gap-3 pt-2">
-            <Button type="submit" loading={saving} variant="primary">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 pt-2">
+            <Button type="submit" loading={saving} variant="primary" className="whitespace-nowrap">
               <Save size={18} />
               Guardar configuración
             </Button>
 
             {/* Test email recipient */}
-            <div className="flex items-center gap-2 ml-auto">
+            <div className="flex w-full flex-col sm:flex-row sm:items-center gap-2 sm:ml-auto">
               <input
                 type="email"
+                aria-label="Correo para prueba"
                 placeholder={user?.email || 'Correo para prueba'}
                 value={testEmailTo}
                 onChange={(e) => setTestEmailTo(e.target.value)}
-                className="w-64 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none"
+                className="w-full max-w-full sm:w-64 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none"
               />
               <Button
                 type="button"
@@ -270,6 +272,7 @@ export default function AdminSettings() {
                 loading={testing}
                 variant="outline"
                 size="sm"
+                className="whitespace-nowrap"
                 disabled={!formData.smtp_host}
               >
                 <Send size={16} />
@@ -306,7 +309,7 @@ export default function AdminSettings() {
       </Card>
 
       {/* Calendario de Pagos CRUD wiring */}
-      <Card title="Calendario de Pagos" subtitle="Define fechas de corte y conceptos mensuales (conectado a api/settings)">
+      <Card title="Calendario de Pagos" subtitle="Define fechas de corte y conceptos mensuales">
         {calendarioLoading ? (
           <p className="text-sm text-gray-500">Cargando calendario...</p>
         ) : (
@@ -354,7 +357,7 @@ export default function AdminSettings() {
                   }
                   try {
                     await createPaymentEntry(newEntry);
-                    toast.success('Entrada creada (stub — verifica backend /config/calendario)');
+                    toast.success('Entrada creada exitosamente');
                     setCalendario((prev) => [...prev, newEntry]);
                     setNewEntry({ concepto: '', fecha_corte: '', monto: '' });
                   } catch {
@@ -365,7 +368,6 @@ export default function AdminSettings() {
                 Agregar al calendario
               </Button>
             </div>
-            <p className="text-xs text-gray-400 mt-2">Wired a <code>api/settings.js:getPaymentCalendar/createPaymentEntry</code> — backend stub /config/calendario</p>
           </>
         )}
       </Card>

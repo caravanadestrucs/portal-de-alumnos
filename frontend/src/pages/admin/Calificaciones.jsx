@@ -26,6 +26,8 @@ export default function AdminCalificaciones() {
       if (a?.id) {
         setSelectedAlumno(a);
         setSearchTerm(`${a.nombre} ${a.apellido_paterno} ${a.apellido_materno || ''}`.trim());
+        setSearchResults([]);
+        setShowSuggestions(false);
       }
     }).catch(() => {});
   }, [searchParams]);
@@ -63,6 +65,9 @@ export default function AdminCalificaciones() {
       setSearchResults([]);
       return;
     }
+    // Con un alumno ya seleccionado no se reabre el desplegable: el texto
+    // del buscador es el nombre del alumno, no una nueva consulta.
+    if (selectedAlumno) return;
 
     const timer = setTimeout(async () => {
       setSearchLoading(true);
@@ -79,7 +84,7 @@ export default function AdminCalificaciones() {
     }, 300);
 
     return () => clearTimeout(timer);
-  }, [searchTerm]);
+  }, [searchTerm, selectedAlumno]);
 
   // Close suggestions on outside click
   useEffect(() => {
@@ -222,6 +227,7 @@ export default function AdminCalificaciones() {
     setSelectedAlumno(alumno);
     setSearchParams({ alumno_id: String(alumno.id) });
     setSearchTerm(`${alumno.nombre} ${alumno.apellido_paterno} ${alumno.apellido_materno || ''}`.trim());
+    setSearchResults([]);
     setShowSuggestions(false);
     setHighlightedIndex(-1);
   };

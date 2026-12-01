@@ -1,0 +1,104 @@
+# Auditoría UX / operabilidad — BD local limpia
+
+Fecha: 2026-12-01
+Entorno: `backend/app.py` con `DATABASE_URL=sqlite:///.../clean_test.db`, `RATELIMIT_ENABLED=false`;
+frontend `vite.local.config.js` en `http://127.0.0.1:3000`.
+Persona: administrador del portal que da de alta alumnos, captura calificaciones y descarga reportes.
+Lente adicional: usuario que entra por primera vez a una instalación nueva.
+
+## Resultado
+
+**Auditoría inicial: FAIL** — 3 hallazgos High, 6 Medium, 2 Low. Sin errores de consola ni
+violaciones axe-core en las 17 rutas evaluadas (desktop 1440×900).
+
+**Post-corrección: PASS (condicionado)** — los 11 hallazgos fueron corregidos y re-verificados
+con una BD SQLite limpia nueva y Playwright 375×812. Ver el detalle al final.
+
+## Cobertura
+
+| Ítem | Resultado |
+|---|---|
+| Rutas recorridas | 17/17 |
+| axe-core (WCAG 2.1 A/AA) | 0 violaciones Critical / Serious en todas |
+| Consola (desktop) | 0 errores, 0 warnings |
+| HTTP 5xx | 0 |
+| Login correcto / incorrecto | OK / "Credenciales inválidas" |
+| Alta de profesor | POST 201, lista se actualiza |
+| Alta de carrera | OK, lista se actualiza |
+| Descarga SQL | OK (`portal_fv_backup_*.sql`) |
+| Búsqueda de alumno en Calificaciones | OK |
+| Overflow horizontal 375px (inicial) | 17/17 rutas (+25px), 2 rutas severas |
+
+Evidencia inicial: capturas en `%TEMP%/opencode/uxshots/` (`desktop__*.png`, `mobile__*.png`, `report.json`).
+
+## Hallazgos
+
+### H-01 — BD limpia no siembra sedes: imposible dar de alta alumnos
+- **Superficie:** instalación nueva, `/admin/alumnos`.
+- **Reproducir:** 1) BD vacía, iniciar app; 2) `GET /api/sedes` → `{"sedes":[],"total":0}`;
+  3) crear alumno con `sede_id=1` → `404 {"error":"Sede not found"}`.
+- **Observado:** `app.py` crea tablas y el admin, pero no sembraba TEO/HUA.
+- **Esperado:** TEO y HUA existan en una instalación nueva.
+- **Ubicación:** `backend/app.py:248-263`.
+- **Parche aplicado:** seed idempotente inline en el bootstrap (no se llama a `seed_sedes()`
+  porque esa función invoca `create_app()` y generaría recursión).
+
+### H-02 — Alta de alumno no refresca la tabla
+- **Superficie:** `/admin/alumnos`, 1440×900.
+- **Reproducir:** 1) Nuevo Alumno; 2) completar y enviar; 3) observar la tabla.
+- **Observado:** `POST /api/alumnos` → 201, el API devuelve 1 alumno, pero la UI seguía
+  mostrando "No hay alumnos registrados" hasta cambiar de filtro/página.
+- **Ubicación:** `frontend/src/pages/admin/Alumnos.jsx:305-308`.
+- **Parche aplicado:** `await fetchAlumnos()` después de `createAlumno`.
+
+### H-03 — Layout roto en móvil (375px)
+- **Superficie:** todas las rutas; severo en `/admin/boletas` y `/admin/configuracion`.
+- **Observado inicial:** overflow +25px en todas por el selector del header (x=400);
+  Boletas +108px (tabla de 530px, botón cortado en x=483); Configuración +208px
+  (input y botón fuera de la tarjeta en x=583); "Guardar configuración" partido en dos líneas.
+- **Parche aplicado:** `min-w-0 flex-wrap` en header, `overflow-x-auto` en tabla de Boletas,
+  acciones apiladas en Configuración (`flex-col sm:flex-row`), botones `whitespace-nowrap`.
+
+### M-01 — Etiquetas con doble asterisco
+- 6 campos: Profesor/Grupo/Período (Asignaciones), Carrera/Sede (Grupos), Sede (Profesores).
+- Causa: `label="X *"` más `required` (el componente `Select` ya agrega `*`).
+
+### M-02 — Modales sin `role="dialog"`
+- Formularios inline de Profesores/Grupos/Asignaciones sin `role`/`aria-modal`.
+
+### M-03 — Botones sin nombre accesible
+- `/admin/alumnos` y `/admin/configuracion`: botones de icono sin `aria-label`.
+
+### M-04 — Input sin etiqueta en `/admin/boletas`
+- Buscador de alumno sin label ni `aria-label`.
+
+### M-05 — Detalles de implementación visibles en la UI
+- Notas tipo "backend stub /config/calendario" y "usa downloadExcel(filtros)".
+
+### M-06 — Desplegable de Calificaciones queda abierto
+- Tras seleccionar alumno aparecía el detalle y "No se encontraron alumnos" a la vez.
+
+### L-01 / L-02 — Recorte decorativo en Exportar y badge "General" críptico.
+
+## Verificación post-corrección
+
+BD SQLite limpia nueva (`clean_verify.db`) + Playwright 375×812 y 1440×900.
+
+| Hallazgo | Resultado | Evidencia |
+|---|---|---|
+| H-01 sedes en BD limpia | FIXED | `GET /api/sedes` → `['HUA','TEO']`; `POST /api/alumnos` → 201 |
+| H-02 refresh de alumnos | FIXED | alta visible en la tabla sin recargar |
+| H-03 overflow móvil | FIXED | 0px en las 17 rutas (antes +25 / +108 / +208) |
+| M-01 doble asterisco | FIXED | 0 ocurrencias en los 3 modales revisados |
+| M-02 modales sin rol | FIXED | `role="dialog"` + `aria-modal` en los 3 modales |
+| M-03 botones sin nombre | FIXED | `aria-label` agregado |
+| M-04 buscador sin label | FIXED | `aria-label` agregado en Boletas |
+| M-05 textos dev en UI | FIXED | 0 ocurrencias |
+| M-06 desplegable Calificaciones | FIXED | se cierra al seleccionar alumno |
+| L-01 / L-02 | FIXED | sin recortes; badge con texto accesible |
+| Consola / red | OK | 0 errores, 0 warnings en la re-verificación |
+
+Validación adicional: `npm run build` OK (7,70 s) y `npx vitest run` 181/181 tests.
+Capturas finales: `%TEMP%/opencode/uxverify/`.
+
+**Condición:** el alcance fue el entorno local limpio; estos cambios aún no están desplegados al sitio en la nube.

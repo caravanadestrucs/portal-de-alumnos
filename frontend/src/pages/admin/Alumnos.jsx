@@ -242,6 +242,7 @@ export default function AdminAlumnos() {
               e.stopPropagation();
               openEditModal(row);
             }}
+            aria-label={`Editar alumno ${row.nombre}`}
             className="p-2 hover:bg-primary-50 rounded-lg transition-colors"
           >
             <Edit size={16} className="text-primary-600" />
@@ -304,6 +305,7 @@ export default function AdminAlumnos() {
         await fetchAlumnos(); // recargar página actual
       } else {
         await createAlumno(formData);
+        await fetchAlumnos(); // refrescar la tabla antes de cerrar el modal
         setPage(1); // ir a primera página para ver el nuevo
       }
       setIsModalOpen(false);

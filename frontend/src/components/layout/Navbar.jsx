@@ -23,7 +23,7 @@ export default function Navbar({ onMenuClick }) {
   return (
     <header className="sticky top-0 z-30 glass mb-6">
       <div className="flex items-center justify-between px-4 py-3 lg:px-8">
-        <div className="flex items-center gap-4">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-4">
           <button
             onClick={onMenuClick}
             aria-label="Abrir menú"
@@ -36,10 +36,10 @@ export default function Navbar({ onMenuClick }) {
           </h1>
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-4">
           {/* Sede badge */}
           {isAdmin && (
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 items-center gap-2">
               {isSedeAdmin && sedeCode && (
                 <span data-testid="sede-badge" className="px-3 py-1 rounded-full text-xs font-bold bg-primary-100 text-primary-700 border border-primary-200">
                   {sedeCode} {sedeLabel && `— ${sedeLabel}`}
@@ -47,15 +47,19 @@ export default function Navbar({ onMenuClick }) {
               )}
               {isGeneralAdmin && (
                 <>
-                  <span data-testid="sede-badge" className="px-3 py-1 rounded-full text-xs font-bold bg-accent-100 text-accent-800 border border-accent-200">
-                    General
+                  <span
+                    data-testid="sede-badge"
+                    title="Todas las sedes"
+                    className="px-3 py-1 rounded-full text-xs font-bold bg-accent-100 text-accent-800 border border-accent-200"
+                  >
+                    General<span className="sr-only"> — todas las sedes</span>
                   </span>
                   <select
-                    aria-label="sede switcher"
+                    aria-label="Seleccionar sede"
                     data-testid="sede-switcher"
                     value={activeSede}
                     onChange={(e) => setActiveSede(e.target.value)}
-                    className="text-xs border border-gray-300 rounded-lg px-2 py-1 bg-white"
+                    className="min-w-0 max-w-full text-xs border border-gray-300 rounded-lg px-2 py-1 bg-white"
                   >
                     <option value="all">Todas las sedes</option>
                     <option value="1">TEO — Teotitlan</option>
