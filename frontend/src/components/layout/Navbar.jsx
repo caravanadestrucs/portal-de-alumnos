@@ -31,8 +31,9 @@ export default function Navbar({ onMenuClick }) {
           >
             <Menu size={24} className="text-primary-600" />
           </button>
-          <h1 className="text-xl font-bold text-primary-700 lg:text-2xl">
-            Universidad Felipe Villanueva
+          <h1 className="text-lg font-bold text-primary-700 sm:text-xl lg:text-2xl">
+            <span className="sm:hidden">Universidad FV</span>
+            <span className="hidden sm:inline">Universidad Felipe Villanueva</span>
           </h1>
         </div>
 
@@ -50,7 +51,7 @@ export default function Navbar({ onMenuClick }) {
                   <span
                     data-testid="sede-badge"
                     title="Todas las sedes"
-                    className="px-3 py-1 rounded-full text-xs font-bold bg-accent-100 text-accent-800 border border-accent-200"
+                    className="hidden sm:inline-block px-3 py-1 rounded-full text-xs font-bold bg-accent-100 text-accent-800 border border-accent-200"
                   >
                     General<span className="sr-only"> — todas las sedes</span>
                   </span>
@@ -59,7 +60,7 @@ export default function Navbar({ onMenuClick }) {
                     data-testid="sede-switcher"
                     value={activeSede}
                     onChange={(e) => setActiveSede(e.target.value)}
-                    className="min-w-0 max-w-full text-xs border border-gray-300 rounded-lg px-2 py-1 bg-white"
+                    className="w-auto shrink-0 min-w-[9rem] max-w-full text-xs border border-gray-300 rounded-lg px-2 py-1 bg-white sm:min-w-0"
                   >
                     <option value="all">Todas las sedes</option>
                     <option value="1">TEO — Teotitlan</option>
