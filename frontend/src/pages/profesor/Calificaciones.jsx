@@ -91,10 +91,11 @@ export default function ProfesorCalificaciones() {
 
       {/* Selector de asignación */}
       <Card>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
+        <label htmlFor="asignacion-select" className="block text-sm font-medium text-gray-700 mb-2">
           Seleccionar Materia y Grupo
         </label>
         <select
+          id="asignacion-select"
           value={selectedAsignacion?.id || ''}
           onChange={(e) => {
             const asig = asignaciones.find(a => a.id === parseInt(e.target.value));
@@ -273,6 +274,7 @@ function AlumnoRow({ alumno, calificacion, puedeEditar, onSave, isSaving, isSave
               type="checkbox"
               checked={data[campo] === 1}
               onChange={(e) => handleChange(campo, e.target.checked ? 1 : 0)}
+              aria-label={`Asistencia ${campo.slice(-1)} de ${alumno.nombre}`}
               className="w-5 h-5 accent-primary-500"
               disabled={!puedeEditar}
             />
@@ -293,6 +295,7 @@ function AlumnoRow({ alumno, calificacion, puedeEditar, onSave, isSaving, isSave
               step="0.1"
               value={data[campo] ?? ''}
               onChange={(e) => handleChange(campo, e.target.value)}
+              aria-label={`${campo.replace('_', ' ')} de ${alumno.nombre}`}
               className={getInputClass(campo, data[campo])}
               disabled={!puedeEditar}
             />
@@ -306,20 +309,23 @@ function AlumnoRow({ alumno, calificacion, puedeEditar, onSave, isSaving, isSave
       <td className="py-2 px-2 text-center">
         <div className="flex items-center justify-center gap-2">
           {isSaving ? (
-            <span className="inline-flex items-center gap-1 text-primary-500 text-xs whitespace-nowrap">
+            <span role="status" aria-live="polite" className="inline-flex items-center gap-1 text-primary-500 text-xs whitespace-nowrap">
               <div className="animate-spin rounded-full h-3 w-3 border-2 border-primary-500 border-t-transparent" />
               Guardando...
             </span>
           ) : hasChanges && puedeEditar ? (
             <button
+              type="button"
               onClick={handleGuardar}
               disabled={isSaving}
+              aria-label="Guardar calificación"
+              title="Guardar calificación"
               className="px-2 py-1 bg-primary-500 text-white rounded text-sm hover:bg-primary-600"
             >
               <Save size={14} />
             </button>
           ) : isSaved ? (
-            <span className="inline-flex items-center gap-1 text-green-600 text-xs whitespace-nowrap">
+            <span role="status" aria-live="polite" className="inline-flex items-center gap-1 text-green-600 text-xs whitespace-nowrap">
               <CheckCircle size={14} />
               Guardado
             </span>

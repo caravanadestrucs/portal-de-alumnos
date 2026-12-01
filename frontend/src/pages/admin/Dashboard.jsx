@@ -144,7 +144,7 @@ export default function AdminDashboard() {
           <div className="mt-2 flex items-center gap-2">
             {isGeneralAdmin && (
               <>
-                <span className="px-2 py-1 text-xs bg-accent-100 text-accent-700 rounded-full">General — Todas las sedes</span>
+                <span className="px-2 py-1 text-xs bg-accent-100 text-accent-800 rounded-full">General — Todas las sedes</span>
                 <span className="text-xs text-gray-500">{stats.sedes} sedes • scoped counts por sede</span>
               </>
             )}

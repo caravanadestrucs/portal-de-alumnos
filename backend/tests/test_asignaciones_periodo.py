@@ -24,7 +24,7 @@ def client():
     materia = Materia(carrera_id=carrera.id, nombre='Calculo', codigo='CAL-1')
     grupo = Grupo(nombre='A', carrera_id=carrera.id, sede_id=sede.id)
     prof = Profesor(numero_empleado='E1', nombre='Ana', apellido_paterno='Paz',
-                    email='ana@example.com', password_hash='x')
+                    email='ana@example.com', password_hash='x', sede_id=sede.id)
     activo = Periodo(nombre='Enero-Abril 2026', activa=True)
     inactivo = Periodo(nombre='Viejo', activa=False)
     db.session.add_all([materia, grupo, prof, activo, inactivo])

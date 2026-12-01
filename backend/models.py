@@ -319,19 +319,36 @@ class Calificacion(db.Model):
     @property
     def promedio_asistencia(self):
         """Calcula el promedio de asistencia"""
-        total = self.asistencia_1 + self.asistencia_2 + self.asistencia_3 + self.asistencia_4 + self.asistencia_5
+        vals = [self.asistencia_1, self.asistencia_2, self.asistencia_3, self.asistencia_4, self.asistencia_5]
+        total = sum(v or 0 for v in vals)
         return round(total / 5 * 100, 1) if total > 0 else 0
     
     @property
     def promedio_practicas(self):
-        """Calcula el promedio de prácticas"""
-        if self.practica_1 > 0 and self.practica_2 > 0:
-            return round((self.practica_1 + self.practica_2) / 2, 1)
-        elif self.practica_1 > 0:
-            return self.practica_1
-        elif self.practica_2 > 0:
-            return self.practica_2
+        """Calcula el promedio de prácticas (None-safe)."""
+        p1 = self.practica_1 or 0
+        p2 = self.practica_2 or 0
+        if p1 > 0 and p2 > 0:
+            return round((p1 + p2) / 2, 1)
+        elif p1 > 0:
+            return p1
+        elif p2 > 0:
+            return p2
         return 0
+
+    @property
+    def calificacion_efectiva(self):
+        """Calificación efectiva: final si >0, si no promedio de prácticas.
+
+        Regla de negocio: una calificación final de 0/NULL se considera
+        "sin calificar" y se sustituye por el desempeño de prácticas cuando
+        existe, para no inflar reprobados en reportes/historial.
+        """
+        final = self.calificacion_final or 0
+        if final > 0:
+            return final
+        pp = self.promedio_practicas or 0
+        return pp if pp > 0 else None
     
     def to_dict(self):
         return {
@@ -358,6 +375,7 @@ class Calificacion(db.Model):
             'extra_2': self.extra_2,
             'promedio_practicas': self.promedio_practicas,
             'calificacion_final': self.calificacion_final,
+            'calificacion_efectiva': self.calificacion_efectiva,
             'periodo': self.periodo,
             'anio': self.anio,
             'periodo_id': self.periodo_id,
@@ -825,5 +843,21 @@ class SedeTransferHistory(db.Model):
     dest_sede_id = db.Column(db.Integer, db.ForeignKey('sedes.id', name='fk_hist_dest'), nullable=False)
     actor_id = db.Column(db.Integer, nullable=False)
     reason = db.Column(db.String(300), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+
+# ============================================================
+# AUDITORÍA DE CALIFICACIONES — append-only
+# ============================================================
+class CalificacionAudit(db.Model):
+    __tablename__ = 'calificacion_audit'
+    id = db.Column(db.Integer, primary_key=True)
+    calificacion_id = db.Column(db.Integer, nullable=True, index=True)
+    alumno_id = db.Column(db.Integer, nullable=False, index=True)
+    materia_id = db.Column(db.Integer, nullable=False, index=True)
+    accion = db.Column(db.String(20), nullable=False)  # create | update | delete
+    actor_id = db.Column(db.Integer, nullable=True)
+    actor_role = db.Column(db.String(30), nullable=True)
+    snapshot = db.Column(db.JSON, nullable=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
 

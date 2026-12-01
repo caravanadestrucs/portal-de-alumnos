@@ -223,7 +223,7 @@ def test_alumnos_update_scoped_403_and_transfer_patch(app_ctx, client):
     resp4 = client.patch(f"/api/alumnos/{a_teo.id}/sede", json={"sede_id": ctx["hua_sede"].id}, headers={"Authorization": f"Bearer {ctx['teo_token']}"})
     assert resp4.status_code == 403, f"transfer by sede_admin should be 403, got {resp4.status_code}"
     # general transfer succeeds and is visible to HUA admin afterwards
-    resp5 = client.patch(f"/api/alumnos/{a_teo.id}/sede", json={"sede_id": ctx["hua_sede"].id}, headers={"Authorization": f"Bearer {ctx['gen_token']}"})
+    resp5 = client.patch(f"/api/alumnos/{a_teo.id}/sede", json={"sede_id": ctx["hua_sede"].id, "reason": "test transfer"}, headers={"Authorization": f"Bearer {ctx['gen_token']}"})
     assert resp5.status_code == 200, f"general transfer failed: {resp5.status_code} {resp5.get_data(as_text=True)}"
     assert resp5.get_json()["alumno"]["sede_id"] == ctx["hua_sede"].id
     # now HUA admin should see it

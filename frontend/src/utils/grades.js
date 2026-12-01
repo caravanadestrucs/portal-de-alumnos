@@ -13,6 +13,6 @@ export function getEffectiveGrade(cal) {
   const hasExtra1 = cal.extra_1 != null && cal.extra_1 !== "" && Number(cal.extra_1) !== 0;
   if (hasExtra2) return { value: cal.extra_2, source: "Extraordinario 2" };
   if (hasExtra1) return { value: cal.extra_1, source: "Extraordinario 1" };
-  const finalVal = cal.calificacion_final ?? cal.final ?? cal.calificacionFinal ?? null;
+  const finalVal = cal.calificacion_efectiva ?? cal.calificacion_final ?? cal.final ?? cal.calificacionFinal ?? null;
   return { value: finalVal, source: "Ordinaria" };
 }

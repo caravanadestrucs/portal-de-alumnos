@@ -7,6 +7,7 @@ import { getMisDatos } from '../../api/alumnos';
 import { getPagosByAlumno } from '../../api/pagos';
 import { getCalificacionesByAlumno } from '../../api/calificaciones';
 import { getEffectiveGrade, getGradeClass } from '../../utils/grades';
+import { unwrapList } from '../../utils/apiResponse';
 import { FileText, CreditCard, GraduationCap, User, TrendingUp, HelpCircle } from 'lucide-react';
 import OnboardingTour, { ONBOARDING_STORAGE_KEY } from '../../components/onboarding/OnboardingTour';
 import Button from '../../components/ui/Button';
@@ -42,8 +43,9 @@ export default function AlumnoDashboard() {
         }
 
         // Load calificaciones para calcular promedio — fix stats.promedio nunca se setea + NaN
-        const calificaciones = await getCalificacionesByAlumno(user?.id).catch(() => []);
-        if (Array.isArray(calificaciones) && calificaciones.length > 0) {
+        const calData = await getCalificacionesByAlumno(user?.id).catch(() => []);
+        const calificaciones = unwrapList(calData, 'calificaciones');
+        if (calificaciones.length > 0) {
           const filtered = calificaciones.filter(c => {
             const eff = getEffectiveGrade(c);
             return eff.value != null && eff.value !== "" && Number(eff.value) > 0;

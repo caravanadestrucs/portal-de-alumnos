@@ -25,7 +25,7 @@ def client():
     m2 = Materia(carrera_id=carrera.id, nombre='Fisica', codigo='FIS-1')
     g = Grupo(nombre='A', carrera_id=carrera.id, sede_id=sede.id)
     prof = Profesor(numero_empleado='E1', nombre='Ana', apellido_paterno='Paz',
-                    email='ana@example.com', password_hash='x')
+                    email='ana@example.com', password_hash='x', sede_id=sede.id)
     p1 = Periodo(nombre='Enero-Abril 2026', activa=True)
     p2 = Periodo(nombre='Regular', activa=True)
     db.session.add_all([m1, m2, g, prof, p1, p2])

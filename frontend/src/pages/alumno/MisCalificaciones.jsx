@@ -4,9 +4,10 @@ import Card from '../../components/ui/Card';
 import Badge from '../../components/ui/Badge';
 import { getCalificacionesByAlumno } from '../../api/calificaciones';
 import { getMaterias } from '../../api/materias';
-import { BookOpen, TrendingUp, Map } from 'lucide-react';
+import { BookOpen, TrendingUp, Map as MapIcon } from 'lucide-react';
 import { TableSkeleton } from '../../components/ui/Skeleton';
 import { getGradeClass, getEffectiveGrade } from '../../utils/grades';
+import { unwrapList } from '../../utils/apiResponse';
 import CurriculumGraph from '../../components/curriculum/CurriculumGraph';
 
 export default function MisCalificaciones() {
@@ -23,12 +24,19 @@ export default function MisCalificaciones() {
       }
       setLoading(true);
       try {
-        const [calData, matData] = await Promise.all([
-          getCalificacionesByAlumno(user.id).catch(() => []),
-          getMaterias().catch(() => []),
-        ]);
-        setCalificaciones(calData);
-        setMaterias(Array.isArray(matData) ? matData : []);
+        const calData = await getCalificacionesByAlumno(user.id).catch(() => []);
+        const calificaciones = unwrapList(calData, 'calificaciones');
+        setCalificaciones(calificaciones);
+
+        // El backend ya devuelve las materias de la carrera del alumno en el
+        // mismo envelope; usarlas evita pedir el catálogo global completo.
+        const materiasDelEnvelope = unwrapList(calData, 'materias');
+        if (materiasDelEnvelope.length > 0) {
+          setMaterias(materiasDelEnvelope);
+        } else {
+          const matData = await getMaterias().catch(() => []);
+          setMaterias(unwrapList(matData, 'materias'));
+        }
       } catch (error) {
         console.error('Error loading calificaciones:', error);
         setCalificaciones([]);
@@ -48,15 +56,18 @@ export default function MisCalificaciones() {
   };
 
   const getEstado = (cal) => {
-    const final = getCalificacionFinal(cal);
-    if (!final || final === 0) return { text: 'Sin calificar', variant: 'default' };
-    return final >= 8 
+    const eff = getEffectiveGrade(cal);
+    const final = eff.value;
+    if (final == null || final === '' || Number(final) === 0 || isNaN(Number(final))) {
+      return { text: 'Sin calificar', variant: 'default' };
+    }
+    return Number(final) >= 8
       ? { text: 'Aprobado', variant: 'success' }
       : { text: 'Reprobado', variant: 'danger' };
   };
 
   // Calculate stats — fix NaN: filtrar solo calificadas >0 y evitar división por 0
-  const totalMaterias = calificaciones.length;
+  const totalMaterias = materias.length || calificaciones.length;
   const filtered = calificaciones.filter(c => {
     const eff = getEffectiveGrade(c);
     return eff.value != null && eff.value !== "" && Number(eff.value) > 0;
@@ -125,7 +136,7 @@ export default function MisCalificaciones() {
       {graphMaterias.length > 0 && (
         <Card>
           <div className="flex items-center gap-2 mb-4">
-            <Map size={20} className="text-primary-600" />
+            <MapIcon size={20} className="text-primary-600" />
             <h2 className="text-xl font-bold text-gray-800">Mapa Curricular</h2>
             <span className="text-xs text-gray-400 ml-2">{graphMaterias.length} materias · 9 cuatrimestres</span>
           </div>
@@ -144,7 +155,7 @@ export default function MisCalificaciones() {
             No tienes calificaciones registradas
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Detalle de calificaciones por materia">
             <table className="w-full">
               <thead>
                 <tr className="border-b border-gray-200">

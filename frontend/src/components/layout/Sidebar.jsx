@@ -102,6 +102,7 @@ export default function Sidebar({ isOpen, setIsOpen, collapsed, onToggleCollapse
           </Link>
           <button
             onClick={() => setIsOpen(false)}
+            aria-label="Cerrar menú"
             className="lg:hidden text-white hover:text-primary-300 shrink-0"
           >
             <X size={24} />

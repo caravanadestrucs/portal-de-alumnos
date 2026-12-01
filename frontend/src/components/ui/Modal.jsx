@@ -21,10 +21,24 @@ export default function Modal({ isOpen, onClose, title, children, size = 'md', f
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     };
     document.addEventListener('keydown', handleTab);
+
+    // Si el usuario llenó parte del formulario, avisar antes de abandonar la página.
+    const warnUnload = (e) => {
+      const fields = modalRef.current?.querySelectorAll('input, textarea, select');
+      const hasValue = fields && Array.from(fields).some(
+        (el) => el.type !== 'checkbox' && String(el.value || '').trim() !== ''
+      );
+      if (!hasValue) return;
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warnUnload);
+
     return () => {
       document.body.style.overflow = 'unset';
       document.removeEventListener('keydown', handleEsc);
       document.removeEventListener('keydown', handleTab);
+      window.removeEventListener('beforeunload', warnUnload);
     };
   }, [isOpen, onClose]);
 

@@ -100,6 +100,7 @@ def create_app(config_name=None):
     from routes.periodos import periodos_bp
     from routes.sedes import sedes_bp
     from routes.wiki import wiki_bp
+    from routes.audit import audit_bp
     
     app.register_blueprint(auth_bp, url_prefix='/api/auth')
     app.register_blueprint(alumnos_bp, url_prefix='/api/alumnos')
@@ -120,6 +121,7 @@ def create_app(config_name=None):
     app.register_blueprint(periodos_bp, url_prefix='/api/periodos')
     app.register_blueprint(sedes_bp, url_prefix='/api/sedes')
     app.register_blueprint(wiki_bp, url_prefix='/api/wiki')
+    app.register_blueprint(audit_bp, url_prefix='/api/audit')
     
     # Health check endpoint
     @app.route('/api/health')

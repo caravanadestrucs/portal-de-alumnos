@@ -1,13 +1,13 @@
 import { useState, useMemo } from 'react';
-import { tokens } from '../ui/tokens';
 import { getEffectiveGrade } from '../../utils/grades';
 import { X } from 'lucide-react';
 
+// Colores oscurecidos para que el texto blanco de los nodos cumpla WCAG AA.
 const ESTAD_COLORS = {
-  aprobado: tokens.colors.success,
-  reprobado: tokens.colors.danger,
-  cursando: tokens.colors.warning,
-  regular: tokens.colors.warning,
+  aprobado: '#005555',
+  reprobado: '#b91c1c',
+  cursando: '#92400e',
+  regular: '#92400e',
   pendiente: '#9ca3af',
 };
 
@@ -112,7 +112,7 @@ export default function CurriculumGraph({ materias = [], onMateriaClick }) {
                       title={`${m.nombre} — C${m.cuatrimestre}`}
                     >
                       <div className="truncate leading-tight">{m.nombre}</div>
-                      <div className="text-[10px] opacity-80 truncate">
+                      <div className="text-[10px] truncate">
                         {m.codigo ? `${m.codigo} · ` : ''}C{m.cuatrimestre}
                       </div>
                     </button>

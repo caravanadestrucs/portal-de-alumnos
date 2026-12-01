@@ -45,6 +45,8 @@ def _mysql_parts(prefix="MYSQL_"):
 
 class Config:
     """Base configuration"""
+    # Allow disabling throttling in local audits / load tests.
+    RATELIMIT_ENABLED = os.environ.get('RATELIMIT_ENABLED', 'true').lower() == 'true'
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(hours=2)
     JWT_REFRESH_TOKEN_EXPIRES = timedelta(days=30)
 

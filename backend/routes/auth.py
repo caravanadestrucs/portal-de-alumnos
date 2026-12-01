@@ -546,6 +546,8 @@ def forgot_password():
             'error': 'Correo no encontrado. Ponte en contacto con el administrador.'
         }), 404
 
+    # El email existe: cualquier fallo al enviar debe ser visible.
+    # (Para emails no registrados se mantiene el 404 acordado con el dueño.)
     try:
         # Generar token JWT de 15 minutos
         token = generate_reset_token(email, role)
@@ -564,19 +566,26 @@ def forgot_password():
         html_body = render_reset_email(reset_url, app_name=app_name, logo_url=logo_url)
         result = send_email(email, "Recuperación de Contraseña", html_body)
 
-        if result.get('success'):
-            print(f'[EMAIL] Link de recuperación enviado a {email}')
-        else:
-            print(f'[EMAIL] Error al enviar a {email}: {result.get("error")}')
+        if not result.get('success'):
+            current_app.logger.error(
+                'No se pudo enviar el link de recuperación a %s: %s',
+                email, result.get('error'))
+            return jsonify({
+                'error': 'No se pudo enviar el correo. Intenta más tarde o contacta al administrador.',
+                'code': 'EMAIL_SEND_FAILED',
+            }), 503
+
+        current_app.logger.info('Link de recuperación enviado a %s', email)
+        return jsonify({
+            'message': 'Si el email está registrado, recibirás un enlace de recuperación en tu bandeja de entrada'
+        }), 200
 
     except Exception as e:
-        # Error al generar token o enviar email — loggear pero responder 200
-        print(f'[EMAIL] Error en forgot-password para {email}: {str(e)}')
-
-    # SIEMPRE retornar 200 con el mismo mensaje
-    return jsonify({
-        'message': 'Si el email está registrado, recibirás un enlace de recuperación en tu bandeja de entrada'
-    }), 200
+        current_app.logger.exception('Error en forgot-password para %s', email)
+        return jsonify({
+            'error': 'No se pudo procesar la solicitud. Intenta más tarde.',
+            'code': 'EMAIL_SEND_FAILED',
+        }), 503
 
 
 @auth_bp.route('/reset-password', methods=['POST'])

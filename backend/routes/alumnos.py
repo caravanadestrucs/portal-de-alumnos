@@ -152,7 +152,10 @@ def create_alumno():
         
         # Crear boletas (calificaciones) para todas las materias de su carrera
         materias = Materia.query.filter_by(carrera_id=data['carrera_id']).all()
-        periodo_actual = f"Enero-Abril {datetime.now().year}"
+        from models import Periodo
+        periodo_activo = Periodo.query.filter_by(activa=True).order_by(Periodo.id.desc()).first()
+        periodo_actual = periodo_activo.nombre if periodo_activo else f"Enero-Abril {datetime.now().year}"
+        anio_actual = periodo_activo.fecha_inicio.year if periodo_activo and periodo_activo.fecha_inicio else datetime.now().year
         for materia in materias:
             calif = Calificacion(
                 alumno_id=alumno.id,
@@ -168,7 +171,7 @@ def create_alumno():
                 extra_2=0,
                 calificacion_final=0,
                 periodo=periodo_actual,
-                anio=datetime.now().year
+                anio=anio_actual
             )
             db.session.add(calif)
         
@@ -232,6 +235,11 @@ def update_alumno(id):
     
     if not data:
         return jsonify({'error': 'Datos requeridos'}), 400
+
+    # Sin UPDATE silencioso de sede_id fuera del flujo de traslado:
+    # cualquier otro PUT que incluya sede_id se rechaza (usar PATCH /sede).
+    if 'sede_id' in data:
+        return jsonify({'error': 'use PATCH /sede for transfers', 'code': 'TRANSFER_ONLY'}), 400
     
     try:
         carrera_cambiada = False
@@ -259,7 +267,22 @@ def update_alumno(id):
                 alumno.carrera_id = nueva_carrera_id
                 carrera_cambiada = True
         if 'activo' in data:
-            alumno.activo = bool(data['activo'])
+            nuevo_activo = bool(data['activo'])
+            reactivado = (not alumno.activo) and nuevo_activo
+            alumno.activo = nuevo_activo
+            if reactivado:
+                from datetime import datetime as _dt
+                materias_carrera = Materia.query.filter_by(carrera_id=alumno.carrera_id).all()
+                periodo_actual = f"Enero-Abril {_dt.now().year}"
+                for materia in materias_carrera:
+                    existe = Calificacion.query.filter_by(
+                        alumno_id=id, materia_id=materia.id, periodo=periodo_actual, anio=_dt.now().year
+                    ).first()
+                    if not existe:
+                        db.session.add(Calificacion(
+                            alumno_id=id, materia_id=materia.id,
+                            periodo=periodo_actual, anio=_dt.now().year
+                        ))
         if 'password' in data and data['password']:
             if len(data['password']) < 6:
                 return jsonify({'error': 'La contraseña debe tener al menos 6 caracteres'}), 400
@@ -275,10 +298,25 @@ def update_alumno(id):
         if 'documentacion_completa' in data:
             alumno.documentacion_completa = bool(data['documentacion_completa'])
         
-        # Si cambió de carrera, eliminar calificaciones anteriores
+        # Si cambió de carrera, eliminar calificaciones anteriores y crear las de la nueva carrera
         calificaciones_eliminadas = 0
+        calificaciones_creadas = 0
         if carrera_cambiada:
             calificaciones_eliminadas = Calificacion.query.filter_by(alumno_id=id).delete()
+            # Backfill calificaciones vacías para las materias de la nueva carrera
+            from datetime import datetime as _dt
+            materias_nuevas = Materia.query.filter_by(carrera_id=nueva_carrera_id).all()
+            periodo_actual = f"Enero-Abril {_dt.now().year}"
+            for materia in materias_nuevas:
+                existe = Calificacion.query.filter_by(
+                    alumno_id=id, materia_id=materia.id, periodo=periodo_actual, anio=_dt.now().year
+                ).first()
+                if not existe:
+                    db.session.add(Calificacion(
+                        alumno_id=id, materia_id=materia.id,
+                        periodo=periodo_actual, anio=_dt.now().year
+                    ))
+                    calificaciones_creadas += 1
         
         db.session.commit()
         
@@ -288,6 +326,7 @@ def update_alumno(id):
         }
         if carrera_cambiada:
             response_data['calificaciones_eliminadas'] = calificaciones_eliminadas
+            response_data['calificaciones_creadas'] = calificaciones_creadas
             response_data['warning'] = 'Se eliminaron las calificaciones anteriores al cambiar de carrera'
         
         return jsonify(response_data), 200
@@ -486,23 +525,38 @@ def send_credentials():
 
 @alumnos_bp.route('/<int:id>/sede', methods=['PATCH'])
 @general_admin_required
-@require_sede
+@require_sede(resolve="body_sede_id")
 def transfer_sede(id):
-    """Transfer alumno to another sede — general_admin only."""
-    alumno = Alumno.query.get_or_404(id)
+    from models import SedeTransferHistory, AuditLog, GrupoIntegrante, Grupo
+    from flask_jwt_extended import get_jwt as _gj
+    alumno = Alumno.query.filter_by(id=id).first()
+    claims = _gj()
+    # 403 uniforme sin enumerar si fuera de scope general-auditado o inexistente
+    if alumno is None:
+        return forbidden_uniform()
     data = request.get_json(silent=True) or {}
-    new_sede_id = data.get('sede_id')
-    if not new_sede_id:
-        return jsonify({'error': 'sede_id required', 'code': 'SEDE_REQUIRED'}), 400
     try:
-        new_sede_id = int(new_sede_id)
-    except (ValueError, TypeError):
-        return jsonify({'error': 'sede_id must be integer'}), 400
+        new_sede_id = int(data.get('sede_id'))
+    except (TypeError, ValueError):
+        return jsonify({'error': 'sede_id required', 'code': 'SEDE_REQUIRED'}), 400
+    reason = (data.get('reason') or '').strip()
+    if not reason:
+        return jsonify({'error': 'reason required', 'code': 'REASON_REQUIRED'}), 400
     sede = db.session.get(Sede, new_sede_id)
     if not sede:
         return jsonify({'error': 'Sede not found'}), 404
-    alumno.sede_id = new_sede_id
+    origin = alumno.sede_id
     try:
+        GrupoIntegrante.query.filter(
+            GrupoIntegrante.alumno_id == alumno.id,
+            GrupoIntegrante.grupo_id.in_(
+                db.session.query(Grupo.id).filter(Grupo.sede_id == origin))).delete(synchronize_session=False)
+        alumno.sede_id = new_sede_id
+        db.session.add(SedeTransferHistory(alumno_id=alumno.id, origin_sede_id=origin,
+            dest_sede_id=new_sede_id, actor_id=claims.get('id'), reason=reason))
+        db.session.add(AuditLog(actor_id=claims.get('id'), actor_role='general_admin',
+            method='PATCH', path=request.path, target_sede_id=new_sede_id,
+            resource_ids={'alumno_id': alumno.id, 'origin_sede_id': origin}))
         db.session.commit()
     except Exception as e:
         db.session.rollback()

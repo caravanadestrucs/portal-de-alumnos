@@ -26,6 +26,7 @@ export default function Navbar({ onMenuClick }) {
         <div className="flex items-center gap-4">
           <button
             onClick={onMenuClick}
+            aria-label="Abrir menú"
             className="lg:hidden p-2 rounded-lg hover:bg-primary-100 transition-colors"
           >
             <Menu size={24} className="text-primary-600" />
@@ -46,7 +47,7 @@ export default function Navbar({ onMenuClick }) {
               )}
               {isGeneralAdmin && (
                 <>
-                  <span data-testid="sede-badge" className="px-3 py-1 rounded-full text-xs font-bold bg-accent-100 text-accent-700 border border-accent-200">
+                  <span data-testid="sede-badge" className="px-3 py-1 rounded-full text-xs font-bold bg-accent-100 text-accent-800 border border-accent-200">
                     General
                   </span>
                   <select

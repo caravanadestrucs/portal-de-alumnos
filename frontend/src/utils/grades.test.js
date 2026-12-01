@@ -77,6 +77,10 @@ describe('getEffectiveGrade', () => {
     expect(getEffectiveGrade({ final: null })).toEqual({ value: null, source: 'Ordinaria' });
   });
 
+  it('usa calificacion_efectiva del backend cuando está presente', () => {
+    expect(getEffectiveGrade({ calificacion_efectiva: 9, calificacion_final: 0 })).toEqual({ value: 9, source: 'Ordinaria' });
+  });
+
   it('soporta calificacion_final alias', () => {
     expect(getEffectiveGrade({ calificacion_final: 6 })).toEqual({ value: 6, source: 'Ordinaria' });
     expect(getEffectiveGrade({ calificacionFinal: 6 })).toEqual({ value: 6, source: 'Ordinaria' });

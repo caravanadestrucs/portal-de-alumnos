@@ -4,10 +4,27 @@ Rutas para gestión de Calificaciones
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt
 
-from models import db, Alumno, Calificacion, Materia, Asignacion, GrupoIntegrante
+from models import db, Alumno, Calificacion, Materia, Asignacion, GrupoIntegrante, CalificacionAudit
 from utils.decorators import admin_required, require_sede, forbidden_uniform, uniform_missing_response
 
 calificaciones_bp = Blueprint('calificaciones', __name__)
+
+
+def _audit(accion, calificacion, alumno_id=None, materia_id=None):
+    """Append-only audit record. Best-effort: never breaks the main write."""
+    try:
+        claims = get_jwt()
+        db.session.add(CalificacionAudit(
+            calificacion_id=getattr(calificacion, 'id', None),
+            alumno_id=alumno_id or getattr(calificacion, 'alumno_id', None),
+            materia_id=materia_id or getattr(calificacion, 'materia_id', None),
+            accion=accion,
+            actor_id=claims.get('id'),
+            actor_role=claims.get('type'),
+            snapshot=calificacion.to_dict() if calificacion is not None else None,
+        ))
+    except Exception:
+        pass
 
 
 def _periodo_id_para_nota(materia_id, alumno_id):
@@ -134,6 +151,9 @@ def create_or_update_calificacion():
     materia = db.session.get(Materia, data['materia_id'])
     if not materia:
         return jsonify({'error': 'La materia no existe'}), 404
+    # Integridad: la materia debe pertenecer a la carrera del alumno
+    if materia.carrera_id != alumno.carrera_id:
+        return jsonify({'error': 'La materia no pertenece a la carrera del alumno', 'code': 'MATERIA_CARRERA_MISMATCH'}), 400
     
     # Buscar calificación existente o crear nueva
     calificacion = Calificacion.query.filter_by(
@@ -190,6 +210,7 @@ def create_or_update_calificacion():
             message = 'Calificación creada exitosamente'
         
         calificacion.periodo_id = _periodo_id_para_nota(data['materia_id'], data['alumno_id'])
+        _audit('create' if message.startswith('Calificación creada') else 'update', calificacion)
         db.session.commit()
         
         return jsonify({
@@ -231,10 +252,10 @@ def get_historial(alumno_id):
     
     # Calcular estadísticas
     total_calificaciones = len(calificaciones)
-    materias_aprobadas = sum(1 for c in calificaciones if c.calificacion_final >= 8)
-    materias_reprobadas = sum(1 for c in calificaciones if c.calificacion_final > 0 and c.calificacion_final < 8)
-    
-    promedios = [c.calificacion_final for c in calificaciones if c.calificacion_final > 0]
+    materias_aprobadas = sum(1 for c in calificaciones if c.calificacion_efectiva >= 8)
+    materias_reprobadas = sum(1 for c in calificaciones if c.calificacion_efectiva > 0 and c.calificacion_efectiva < 8)
+
+    promedios = [c.calificacion_efectiva for c in calificaciones if c.calificacion_efectiva > 0]
     promedio_general = round(sum(promedios) / len(promedios), 1) if promedios else 0
     
     # Agrupar por periodo/año
@@ -331,6 +352,7 @@ def update_calificacion(id):
             calificacion.anio = int(data['anio'])
 
         calificacion.periodo_id = _periodo_id_para_nota(calificacion.materia_id, calificacion.alumno_id)
+        _audit('update', calificacion)
         db.session.commit()
 
         return jsonify({
@@ -356,6 +378,7 @@ def delete_calificacion(id):
         return jsonify({'error': 'Cross-sede forbidden', 'code': 'CROSS_SEDE'}), 403
     
     try:
+        _audit('delete', calificacion)
         db.session.delete(calificacion)
         db.session.commit()
         
@@ -425,6 +448,9 @@ def bulk_create_calificaciones():
             if not alumno or not materia:
                 errors.append(f"Fila {i}: Alumno o materia no encontrada")
                 continue
+            if materia.carrera_id != alumno.carrera_id:
+                errors.append(f"Fila {i}: La materia no pertenece a la carrera del alumno")
+                continue
             if _alumno_sede_forbidden(alumno):
                 errors.append(f"Fila {i}: Cross-sede alumno {alumno.id} forbidden")
                 continue
@@ -437,7 +463,9 @@ def bulk_create_calificaciones():
                 anio=cal_data.get('anio', 2026)
             ).first()
             
+            target = None
             if existente:
+                target = existente
                 existente.calificacion_final = max(0, min(10, float(cal_data.get('calificacion_final', 0))))
                 existente.periodo_id = _periodo_id_para_nota(existente.materia_id, existente.alumno_id)
                 existente.practica_1 = max(0, min(10, float(cal_data.get('practica_1', 0))))
@@ -458,7 +486,9 @@ def bulk_create_calificaciones():
                     periodo_id=_periodo_id_para_nota(cal_data['materia_id'], cal_data['alumno_id']),
                 )
                 db.session.add(nueva)
-            
+                target = nueva
+
+            _audit('bulk', target)
             created.append(i)
             
         except Exception as e:

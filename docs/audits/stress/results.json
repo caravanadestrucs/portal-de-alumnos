@@ -1,0 +1,62 @@
+[
+  {
+    "id": "S1 First Contact",
+    "ok": true,
+    "detail": "login comprensible; controles visibles: 2; errores: 0"
+  },
+  {
+    "id": "S2 Interrupted Workflow",
+    "ok": true,
+    "detail": "borrador tras navegar: perdido; sesión tras recargar: true; diálogo tras volver: 0"
+  },
+  {
+    "id": "S3 Wrong Turn",
+    "ok": true,
+    "detail": "recuperación en 2 clics (634ms)"
+  },
+  {
+    "id": "S3 Cancel safety",
+    "ok": true,
+    "detail": "Escape cierra modal: true"
+  },
+  {
+    "id": "S4 Returning User",
+    "ok": true,
+    "detail": "1ra 1371ms, 2da 1255ms; feed \"qué cambió\": sí"
+  },
+  {
+    "id": "S5 Keyboard Only",
+    "ok": true,
+    "detail": "trail de foco: [{\"tag\":\"BODY\",\"label\":\"Portal FV\\nDashboard\\nAlum\",\"outline\":false},{\"tag\":\"A\",\"label\":\"Portal FV\",\"outline\":true},{\"tag\":\"A\",\"label\":\"Dashboard\",\"outline\":true},{\"tag\":\"A\",\"label\":\"Alumnos\",\"outline\":true},{\"tag\":\"A\",\"label\":\"Carreras\",\"outline\":true},{\"tag\":\"A\",\"label\":\"Materias\",\"outline\":true}]; errores: 0"
+  },
+  {
+    "id": "S6 Heavy Data",
+    "ok": true,
+    "detail": "500+ regs, carga 859ms; búsqueda 1→101 alumnos filas; muchos→10 filas; empty-state true"
+  },
+  {
+    "id": "S7 Destructive Confidence",
+    "ok": true,
+    "detail": "botones destructivos por fila: 1; confirmación: \"Eliminar alumno\n\n¿Eliminar a manuel ALA (20260099)?\n\nImpacto:\n\nSe eliminarán sus calificaciones, pagos y prácticas. Esta acción no se puede deshacer.\n\nCancelar\nEliminar\""
+  },
+  {
+    "id": "S8 Second User (Role)",
+    "ok": true,
+    "detail": "[{\"role\":\"profesor\",\"denied\":true,\"url\":\"http://127.0.0.1:3000/profesor\",\"errors\":0},{\"role\":\"alumno\",\"denied\":true,\"url\":\"http://127.0.0.1:3000/alumno\",\"errors\":0}]"
+  },
+  {
+    "id": "S9 Lifecycle Position",
+    "ok": true,
+    "detail": "[{\"name\":\"empty\",\"rows\":0,\"txt\":\"Alumnos | Gestionar alumnos registrados | Enviar credenciales (0) | Nuevo Alumno | Todas las sedes | HUA — Huautla | TEO — Teotitl\"},{\"name\":\"partial\",\"rows\":1,\"txt\":\"Alumnos | Gestionar alumnos registrados | Enviar credenciales (0) | Nuevo Alumno | Todas las sedes | HUA — Huautla | TEO — Teotitl\"},{\"name\":\"full\",\"rows\":10,\"txt\":\"Alumnos | Gestionar alumnos registrados | Enviar credenciales (0) | Nuevo Alumno | Todas las sedes | HUA — Huautla | TEO — Teotitl\"}]"
+  },
+  {
+    "id": "S10 Round-Trip",
+    "ok": true,
+    "detail": "filas antes 15, tras back 15, tras reload 15, nota persistida 9.4, errores 0"
+  },
+  {
+    "id": "S11 Data Seasoning",
+    "ok": true,
+    "detail": "intentado: sin seeds dedicados, cobertura 0"
+  }
+]

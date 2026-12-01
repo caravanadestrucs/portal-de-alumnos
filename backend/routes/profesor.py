@@ -5,7 +5,7 @@ from flask import Blueprint, request, jsonify, current_app
 from flask_jwt_extended import jwt_required, get_jwt
 from datetime import datetime, date
 
-from models import db, Asignacion, GrupoIntegrante, Calificacion
+from models import db, Asignacion, GrupoIntegrante, Calificacion, Alumno, CalificacionAudit
 from utils.decorators import require_sede, forbidden_uniform, uniform_missing_response
 
 profesor_bp = Blueprint('profesor', __name__)
@@ -130,10 +130,16 @@ def update_calificaciones(asignacion_id):
     
     alumno_id = data.get('alumno_id')
     calif_data = data.get('calificacion', {})
-    
+
     if not alumno_id:
         return jsonify({'error': 'alumno_id requerido'}), 400
-    
+
+    alumno = db.session.get(Alumno, alumno_id)
+    if not alumno:
+        return jsonify({'error': 'Alumno no existe'}), 404
+    if asignacion.materia and alumno.carrera_id != asignacion.materia.carrera_id:
+        return jsonify({'error': 'La materia no pertenece a la carrera del alumno', 'code': 'MATERIA_CARRERA_MISMATCH'}), 400
+
     calif = Calificacion.query.filter_by(
         alumno_id=alumno_id,
         materia_id=asignacion.materia_id
@@ -159,6 +165,12 @@ def update_calificaciones(asignacion_id):
     
     calif.periodo_id = asignacion.periodo_id
     try:
+        claims = get_jwt()
+        db.session.add(CalificacionAudit(
+            calificacion_id=calif.id, alumno_id=calif.alumno_id, materia_id=calif.materia_id,
+            accion='profesor_update', actor_id=claims.get('id'), actor_role=claims.get('type'),
+            snapshot=calif.to_dict(),
+        ))
         db.session.commit()
     except Exception as e:
         db.session.rollback()

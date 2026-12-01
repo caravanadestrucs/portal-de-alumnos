@@ -30,7 +30,7 @@ def test_require_sede_denies_cross_sede_uniform_403():
         db.session.remove(); db.drop_all()
 
 
-def test_registry_19_of_19_have_scope_marker():
+def test_registry_20_of_20_have_scope_marker():
     import pathlib
     routes_dir = pathlib.Path(__file__).resolve().parents[1] / "routes"
     missing = []
@@ -41,7 +41,7 @@ def test_registry_19_of_19_have_scope_marker():
         if "@require_sede" not in text and "@public_route" not in text and "@global_route" not in text:
             missing.append(f.name)
     assert missing == [], f"routes without scope marker: {missing}"
-    assert len(list(routes_dir.glob("*.py"))) - 1 == 19
+    assert len(list(routes_dir.glob("*.py"))) - 1 == 20
 
 
 # Anti-enumeración en detalle (Task 4 fix): un id inexistente no debe

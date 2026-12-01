@@ -102,23 +102,19 @@ def send_credentials_email(to_email: str, temp_password: str, alumno_nombre: str
     Signature supports (to_email, temp_password, alumno_nombre) and (to_email, temp_password, login_url) compat.
     Returns {"success": bool, "error": str}
     Never raises, never logs plaintext temp_password.
-    If MAIL_SERVER not configured, logs warning and returns success=True (mock for dev/tests).
+    If SMTP is not configured, returns success=False: a failed send must never be
+    reported to the caller as a successful delivery.
     """
     # Normalize alumno_nombre vs login_url overload: if alumno_nombre looks like URL, treat as login_url
     if alumno_nombre and alumno_nombre.startswith("http"):
         login_url = alumno_nombre
         alumno_nombre = ""
 
-    # Mock if no SMTP config
+    # Sin SMTP no hay envío: reportarlo como fallo, nunca como éxito.
     cfg = _get_smtp_config()
     if not cfg.get("host") or not cfg.get("user"):
-        logger.info(f"[MAIL MOCK] would send credentials to {to_email} (no SMTP configured)")
-        # Still render to validate template, but don't send
-        try:
-            _ = render_credentials_email(temp_password, login_url)
-        except Exception:
-            pass
-        return {"success": True}
+        logger.warning("No se enviaron credenciales a %s: SMTP no configurado", to_email)
+        return {"success": False, "error": "SMTP no configurado"}
 
     try:
         html_body = render_credentials_email(temp_password, login_url)

@@ -82,9 +82,9 @@ def test_pragma_not_null_via_orm(app_ctx):
     # Also verify model metadata reflects NOT NULL
     assert Alumno.__table__.c.sede_id.nullable is False
     assert Grupo.__table__.c.sede_id.nullable is False
-    # Profesor should remain nullable (optional)
+    # Profesor is now NOT NULL (hardening)
     from models import Profesor
-    assert Profesor.__table__.c.sede_id.nullable is True
+    assert Profesor.__table__.c.sede_id.nullable is False
 
 
 def test_insert_alumno_without_sede_fails(app_ctx):

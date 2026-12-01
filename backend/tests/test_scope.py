@@ -255,8 +255,9 @@ def test_grupo_profesor_sede_id_nullable_and_indexed(app_ctx):
     db.session.add(g_sede)
     db.session.commit()
     assert g_sede.sede_id == sede.id
-    # Profesor should still be nullable
-    assert Profesor.__table__.c.sede_id.nullable is True, "Profesor.sede_id should remain nullable"
+    # Profesor is now NOT NULL (hardening): creating without sede must fail
+    assert Profesor.__table__.c.sede_id.nullable is False, "Profesor.sede_id should be NOT NULL"
+    from sqlalchemy.exc import IntegrityError
     prof_null = Profesor(
         numero_empleado="PROF-TEST1",
         nombre="Juan",
@@ -267,8 +268,9 @@ def test_grupo_profesor_sede_id_nullable_and_indexed(app_ctx):
     )
     prof_null.set_password("pass123")
     db.session.add(prof_null)
-    db.session.commit()
-    assert prof_null.sede_id is None
+    with pytest.raises((IntegrityError, Exception)):
+        db.session.commit()
+    db.session.rollback()
     # Check indexes
     assert "sede_id" in Grupo.__table__.c
     assert "sede_id" in Profesor.__table__.c

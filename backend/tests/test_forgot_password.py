@@ -78,7 +78,7 @@ def test_email_registrado_devuelve_200(client, app_ctx):
         assert "reset-password?token=" in args[2]
 
 
-def test_email_registrado_con_smtp_fallido_sigue_200(client, app_ctx):
+def test_email_registrado_con_smtp_fallido_devuelve_503(client, app_ctx):
     from models import Alumno
     a = Alumno(
         numero_control="NC0002",
@@ -95,7 +95,8 @@ def test_email_registrado_con_smtp_fallido_sigue_200(client, app_ctx):
 
     with patch("routes.auth.send_email", return_value={"success": False, "error": "SMTP down"}):
         resp = client.post("/api/auth/forgot-password", json={"email": "luis@test.com"})
-        assert resp.status_code == 200
+        assert resp.status_code == 503
+        assert resp.get_json()["code"] == "EMAIL_SEND_FAILED"
 
 
 def test_email_invalido_devuelve_400(client):

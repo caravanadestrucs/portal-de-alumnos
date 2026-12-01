@@ -98,9 +98,11 @@ def create_materia():
         db.session.add(materia)
         db.session.flush()  # Para obtener el ID de la materia
         
-        # Obtener el período actual (default)
-        periodo_default = data.get('periodo', '2026-1')
-        anio_default = data.get('anio', 2026)
+        # Obtener el período activo del catálogo (fallback legado si no hay)
+        from models import Periodo
+        periodo_activo = Periodo.query.filter_by(activa=True).order_by(Periodo.id.desc()).first()
+        periodo_default = data.get('periodo') or (periodo_activo.nombre if periodo_activo else '2026-1')
+        anio_default = data.get('anio') or (periodo_activo.fecha_inicio.year if periodo_activo and periodo_activo.fecha_inicio else 2026)
         
         # Crear registros de calificaciones vacías para todos los alumnos de la carrera
         alumnos = Alumno.query.filter_by(carrera_id=data['carrera_id'], activo=True).all()
@@ -188,6 +190,11 @@ def update_materia(id):
             new_carrera = db.session.get(Carrera, data['carrera_id'])
             if not new_carrera:
                 return jsonify({'error': 'La carrera especificada no existe'}), 404
+            if new_carrera.id != materia.carrera_id:
+                # Validar que el código no colisione en la nueva carrera
+                existing = Materia.query.filter_by(carrera_id=new_carrera.id, codigo=materia.codigo).first()
+                if existing and existing.id != materia.id:
+                    return jsonify({'error': 'El código ya existe en la carrera destino'}), 409
             materia.carrera_id = data['carrera_id']
         
         db.session.commit()

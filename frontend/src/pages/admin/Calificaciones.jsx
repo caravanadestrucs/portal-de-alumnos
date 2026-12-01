@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import * as alumnosApi from '../../api/alumnos';
 import * as calificacionesApi from '../../api/calificaciones';
 import * as materiasApi from '../../api/materias';
@@ -8,10 +9,36 @@ import { useToast } from '../../components/ui/Toast';
 import { Save, User, BookOpen, Search, X } from 'lucide-react';
 import { TableSkeleton } from '../../components/ui/Skeleton';
 import { getGradeClass } from '../../utils/grades';
+import { unwrapList } from '../../utils/apiResponse';
 
 export default function AdminCalificaciones() {
   const toast = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [selectedAlumno, setSelectedAlumno] = useState(null);
+  const [dirty, setDirty] = useState(false);
+
+  // Round-trip A→B→A: el alumno seleccionado vive en la URL, no solo en estado local.
+  useEffect(() => {
+    const id = searchParams.get('alumno_id');
+    if (!id || selectedAlumno?.id === Number(id)) return;
+    alumnosApi.getAlumno(id).then((res) => {
+      const a = res?.alumno || res;
+      if (a?.id) {
+        setSelectedAlumno(a);
+        setSearchTerm(`${a.nombre} ${a.apellido_paterno} ${a.apellido_materno || ''}`.trim());
+      }
+    }).catch(() => {});
+  }, [searchParams]);
+
+  useEffect(() => {
+    const warn = (e) => {
+      if (!dirty) return;
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
   const [calificaciones, setCalificaciones] = useState([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -75,18 +102,15 @@ export default function AdminCalificaciones() {
       let calificacionesList = [];
       let materiasList = null;
 
-      if (Array.isArray(data)) {
-        calificacionesList = data;
-      } else if (data && typeof data === 'object') {
-        calificacionesList = data.calificaciones || [];
-        // Prefer backend-provided materias for efficiency; fallback to materias API
-        if (Array.isArray(data.materias) && data.materias.length > 0) {
-          materiasList = data.materias;
-        } else if (Array.isArray(data.materias_con_calificacion) && data.materias_con_calificacion.length > 0) {
-          // materias_con_calificacion is [{materia, calificacion}]
-          materiasList = data.materias_con_calificacion.map((mc) => mc.materia);
-          // Also, if calificacionesList is empty but materias_con_calificacion has calificacion, reconstruct calificacionesList
-          // Prefer explicit calificacionesList, keep as is
+      calificacionesList = unwrapList(data, 'calificaciones');
+      // Prefer backend-provided materias for efficiency; fallback to materias API
+      const materiasDelEnvelope = unwrapList(data, 'materias');
+      if (materiasDelEnvelope.length > 0) {
+        materiasList = materiasDelEnvelope;
+      } else {
+        const conCalif = unwrapList(data, 'materias_con_calificacion');
+        if (conCalif.length > 0) {
+          materiasList = conCalif.map((mc) => mc.materia);
         }
       }
 
@@ -196,6 +220,7 @@ export default function AdminCalificaciones() {
 
   const handleSelectSuggestion = (alumno) => {
     setSelectedAlumno(alumno);
+    setSearchParams({ alumno_id: String(alumno.id) });
     setSearchTerm(`${alumno.nombre} ${alumno.apellido_paterno} ${alumno.apellido_materno || ''}`.trim());
     setShowSuggestions(false);
     setHighlightedIndex(-1);
@@ -203,6 +228,8 @@ export default function AdminCalificaciones() {
 
   const handleClear = () => {
     setSelectedAlumno(null);
+    setDirty(false);
+    setSearchParams({});
     setSearchTerm('');
     setSearchResults([]);
     setCalificaciones([]);
@@ -243,10 +270,12 @@ export default function AdminCalificaciones() {
         const key = c.id != null ? c.id : `new-${c.materia_id}`;
         const targetKey = identifier;
         if (key === targetKey) {
+          setDirty(true);
           return { ...c, [field]: value };
         }
         // Also fallback: if identifier is materia_id for new rows, match by materia_id
         if (c.materia_id === identifier && c.id == null) {
+          setDirty(true);
           return { ...c, [field]: value };
         }
         return c;
@@ -309,6 +338,7 @@ export default function AdminCalificaciones() {
       }
       // Reload to get ids for newly created rows
       if (successCount > 0) {
+        setDirty(false);
         await loadCalificaciones();
       }
     } catch (error) {

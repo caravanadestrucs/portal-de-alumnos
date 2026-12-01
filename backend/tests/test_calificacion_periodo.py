@@ -24,7 +24,7 @@ def client():
     materia = Materia(carrera_id=carrera.id, nombre='Calculo', codigo='CAL-1')
     grupo = Grupo(nombre='A', carrera_id=carrera.id, sede_id=sede.id)
     prof = Profesor(numero_empleado='E1', nombre='Ana', apellido_paterno='Paz',
-                    email='ana@example.com', password_hash='x')
+                    email='ana@example.com', password_hash='x', sede_id=sede.id)
     per = Periodo(nombre='Enero-Abril 2026', activa=True)
     db.session.add_all([materia, grupo, prof, per])
     db.session.flush()
@@ -77,7 +77,7 @@ def test_profesor_put_hereda_periodo_de_asignacion_en_mano(client):
     db.session.add(per2)
     db.session.flush()
     prof2 = Profesor(numero_empleado='E2', nombre='Luis', apellido_paterno='Sol',
-                     email='luis@example.com', password_hash='x')
+                     email='luis@example.com', password_hash='x', sede_id=Grupo.query.first().sede_id)
     db.session.add(prof2)
     db.session.flush()
     grupo = Grupo.query.first()
