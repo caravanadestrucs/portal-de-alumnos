@@ -158,6 +158,13 @@ class Materia(db.Model):
     calificaciones = db.relationship('Calificacion', backref='materia', 
                             lazy='dynamic', cascade='all, delete-orphan')
     
+    @property
+    def cuatrimestre(self):
+        """Cuatrimestre derivado del código ISC<cuatri><seq> (ej. ISC0302 → 3)."""
+        import re
+        m = re.match(r'^[A-Za-z]+(\d{2})(\d{2})$', self.codigo or '')
+        return int(m.group(1)) if m else None
+
     def to_dict(self):
         return {
             'id': self.id,
@@ -165,6 +172,7 @@ class Materia(db.Model):
             'nombre': self.nombre,
             'codigo': self.codigo,
             'creditos': self.creditos,
+            'cuatrimestre': self.cuatrimestre,
             'created_at': self.created_at.isoformat() if self.created_at else None
         }
 
