@@ -119,6 +119,21 @@ export default function AdminProfesores() {
     setSelectedProfesor(null);
   };
 
+  // Escape cierra el modal inline (este formulario no usa el componente Modal).
+  useEffect(() => {
+    if (!showModal) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const handleEscape = (e) => {
+      if (e.key === 'Escape') closeModal();
+    };
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('keydown', handleEscape);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [showModal, closeModal]);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSaving(true);

@@ -4,6 +4,7 @@ Rutas para gestión de Alumnos
 import secrets
 import string
 import logging
+import re
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt
 from datetime import datetime, timedelta
@@ -102,7 +103,13 @@ def create_alumno():
     for field in required_fields:
         if not data.get(field):
             return jsonify({'error': f'El campo {field} es requerido'}), 400
-    
+
+    # Validación defensiva (el footer del modal puede saltear la validación HTML5)
+    if not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', str(data['email']).strip()):
+        return jsonify({'error': 'Formato de email inválido'}), 400
+    if len(str(data['password'])) < 6:
+        return jsonify({'error': 'La contraseña debe tener al menos 6 caracteres'}), 400
+
     # Verificar número de control único
     if Alumno.query.filter_by(numero_control=data['numero_control']).first():
         return jsonify({'error': 'El número de control ya existe'}), 409

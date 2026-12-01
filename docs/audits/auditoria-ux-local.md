@@ -102,3 +102,19 @@ Validación adicional: `npm run build` OK (7,70 s) y `npx vitest run` 181/181 te
 Capturas finales: `%TEMP%/opencode/uxverify/`.
 
 **Condición:** el alcance fue el entorno local limpio; estos cambios aún no están desplegados al sitio en la nube.
+
+## Segunda pasada — bugs de interacción (misma sesión)
+
+Nuevos hallazgos confirmados con Playwright sobre la BD limpia:
+
+| ID | Bug | Causa | Estado |
+|---|---|---|---|
+| H-04 | Editar alumno siempre daba 400 | El PUT del frontend incluía `sede_id`; el backend lo rechaza (`TRANSFER_ONLY`) | FIXED |
+| H-05 | El footer del modal salteaba la validación HTML5: se crearon alumnos con email inválido y password de 3 caracteres | El botón llama a `handleSubmit` fuera del `<form>` | FIXED (validación explícita + validación backend) |
+| M-07 | El toast mostraba "Error al guardar" en vez de "El número de control ya existe" | Se leía `data.message` pero el backend responde `data.error` | FIXED |
+| M-08 | Escape no cerraba los modales inline de Profesores/Grupos/Asignaciones | `role="dialog"` sin handler de teclado | FIXED |
+| L-03 | Buscar sin coincidencias decía "No hay alumnos registrados" | Empty state no distinguía búsqueda activa | FIXED |
+
+Además se detectó y corrigió una regresión del propio fix: al validar el número de control también en edición, los alumnos legacy con controles cortos dejaban de poder editarse. La validación de control ahora aplica solo al alta.
+
+Re-verificación: editar alumno ✅, alta inválida bloqueada sin POST ✅, backend rechaza email inválido con 400 ✅, mensaje del backend visible en duplicado ✅, Escape cierra los 3 modales ✅. `npm run build` ✅ y 181/181 tests ✅.

@@ -296,11 +296,26 @@ export default function AdminAlumnos() {
   // ── CRUD handlers ────────────────────────────────────────
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    // El botón del footer vive fuera del form, así que HTML5 no valida: hacerlo aquí.
+    const validationError =
+      getEmailError(formData.email) ||
+      // Los controles legacy pueden tener menos de 8 caracteres; no bloquear su edición.
+      (!editingAlumno && getNumeroControlError(formData.numero_control)) ||
+      (!editingAlumno && (formData.password?.length || 0) < 6
+        ? 'Mínimo 6 caracteres'
+        : '');
+    if (validationError) {
+      toast.error(validationError);
+      return;
+    }
+
     setSaving(true);
 
     try {
       if (editingAlumno) {
-        const { password, ...updateData } = formData;
+        // PUT rechaza sede_id: el traslado se hace con PATCH /sede.
+        const { password, sede_id, ...updateData } = formData;
         await updateAlumno(editingAlumno.id, updateData);
         await fetchAlumnos(); // recargar página actual
       } else {
@@ -310,7 +325,7 @@ export default function AdminAlumnos() {
       }
       setIsModalOpen(false);
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Error al guardar');
+      toast.error(error.response?.data?.error || error.response?.data?.message || 'Error al guardar');
     } finally {
       setSaving(false);
     }
@@ -328,7 +343,7 @@ export default function AdminAlumnos() {
       }
       setDeleteTarget(null);
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Error al eliminar');
+      toast.error(error.response?.data?.error || error.response?.data?.message || 'Error al eliminar');
     } finally {
       setIsDeleting(false);
     }
@@ -426,11 +441,25 @@ export default function AdminAlumnos() {
       ) : alumnos.length === 0 ? (
         <Card className="text-center py-12">
           <UserPlus size={48} className="mx-auto text-gray-300 mb-4" />
-          <p className="text-gray-500 mb-4">No hay alumnos registrados</p>
-          <Button onClick={openNewModal}>
-            <Plus size={18} />
-            Crear primer alumno
-          </Button>
+          <p className="text-gray-500 mb-4">
+            {debouncedSearchTerm ? 'No se encontraron alumnos' : 'No hay alumnos registrados'}
+          </p>
+          {debouncedSearchTerm ? (
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setSearchTerm('');
+                setDebouncedSearchTerm('');
+              }}
+            >
+              Limpiar búsqueda
+            </Button>
+          ) : (
+            <Button onClick={openNewModal}>
+              <Plus size={18} />
+              Crear primer alumno
+            </Button>
+          )}
         </Card>
       ) : (
         <Table
@@ -575,6 +604,8 @@ export default function AdminAlumnos() {
             label="Sede"
             value={formData.sede_id}
             onChange={(e) => setFormData({ ...formData, sede_id: e.target.value })}
+            disabled={!!editingAlumno}
+            helper={editingAlumno ? 'Para cambiar de sede usa el flujo de traslado' : undefined}
             required
           >
             <option value="">Seleccionar sede</option>
