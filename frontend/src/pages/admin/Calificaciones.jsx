@@ -146,20 +146,24 @@ export default function AdminCalificaciones() {
         return;
       }
 
-      // Merge: for each materia, find its calificacion (if multiple, pick latest by anio desc, periodo desc)
+      // Merge: for each materia, prefer a graded record; then pick the newest one.
+      // Sorting by periodo text alone can surface an empty auto-generated boleta
+      // over the real grade (e.g. "UNICO123" > "Cuatrimestre 1").
       const displayList = materiasList.map((materia) => {
         const candidates = calificacionesList.filter((c) => c.materia_id === materia.id);
+        const graded = candidates.filter(
+          (c) => c.calificacion_final !== null && c.calificacion_final !== undefined && c.calificacion_final !== 0
+        );
+        const pool = graded.length > 0 ? graded : candidates;
         let matched = null;
-        if (candidates.length === 1) {
-          matched = candidates[0];
-        } else if (candidates.length > 1) {
-          // Sort by anio desc, then periodo desc
-          candidates.sort((a, b) => {
+        if (pool.length === 1) {
+          matched = pool[0];
+        } else if (pool.length > 1) {
+          matched = [...pool].sort((a, b) => {
             const anioDiff = (b.anio || 0) - (a.anio || 0);
             if (anioDiff !== 0) return anioDiff;
-            return String(b.periodo || '').localeCompare(String(a.periodo || ''));
-          });
-          matched = candidates[0];
+            return (b.id || 0) - (a.id || 0);
+          })[0];
         }
 
         if (matched) {
