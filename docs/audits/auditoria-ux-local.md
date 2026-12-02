@@ -130,3 +130,22 @@ Re-verificación: editar alumno ✅, alta inválida bloqueada sin POST ✅, back
 | H-06 — panel admin mostraba "Sin calificar" aunque el alumno veía 8.7 | FIXED (commit `ced692a`) |
 
 Causa de H-06: al haber dos registros de calificación para la misma materia (uno autogenerado sin nota y otro con 8.7), el merge ordenaba por texto de periodo (`UNICO123` > `Cuatrimestre 1`) y elegía el vacío. Ahora prioriza el registro con calificación y desempata por id descendente. Verificado: el input "Final" del panel admin muestra 8.7. Build ✅, 181/181 tests ✅.
+
+## Revisión visual manual (navegador propio, versión local)
+
+El usuario pidió revisión manual de distribuciones, sin suites automáticas. Se recorrieron en
+1272×554 y se tomaron capturas en `%TEMP%/opencode/visuallocal/`.
+
+### H-07 — Escribir una letra movía el foco al botón "Cerrar modal" (Crítico de uso)
+- **Reproducir:** abrir "Nuevo Alumno", hacer clic en Nombre, teclear `P`, `R`, `U`, `E`, `B`, `A`.
+- **Observado:** solo entraba la primera letra (`P`); `document.activeElement` pasaba a
+  `Cerrar modal` y el botón ✕ mostraba el anillo de foco.
+- **Causa:** `Modal.jsx` tenía `useEffect(..., [isOpen, onClose])`. Como `onClose` es una
+  flecha inline del padre, cada `input` cambiaba su identidad, re-ejecutaba el efecto y
+  re-enfocaba `focusable[0]` (el botón ✕).
+- **Fix:** `onClose` se guarda en un ref, el efecto depende solo de `isOpen`, el foco inicial
+  va al primer campo (no al ✕) y la lista defocables se consulta dentro del handler de Tab.
+- **Verificado en local:** `PRUEBA` entra completa, letra por letra, con foco sostenido en
+  `input[name="nombre"]`. Los demás modales (Profesores, Grupos, Admins, Materias, Periodos,
+  Wiki) ya mantenían el foco correctamente.
+- Build ✅, 181/181 tests ✅.

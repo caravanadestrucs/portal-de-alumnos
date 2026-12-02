@@ -4,18 +4,26 @@ import { useEffect, useRef } from 'react';
 export default function Modal({ isOpen, onClose, title, children, size = 'md', footer }) {
   const modalRef = useRef(null);
 
+  // `onClose` suele ser una flecha inline del padre: si entra en las dependencias,
+  // cada tecla re-ejecuta el efecto y roba el foco al botón de cerrar.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
   useEffect(() => {
     if (!isOpen) return;
     document.body.style.overflow = 'hidden';
-    const handleEsc = (e) => { if (e.key === 'Escape') onClose(); };
+    const handleEsc = (e) => { if (e.key === 'Escape') onCloseRef.current(); };
     document.addEventListener('keydown', handleEsc);
 
-    // Focus trap: focus first focusable element
-    const focusable = modalRef.current?.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
-    if (focusable?.length) focusable[0].focus();
+    // Enfocar el primer campo del formulario una sola vez al abrir, no el botón ✕.
+    const selector = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    const firstField = modalRef.current?.querySelector('input:not([disabled]), select:not([disabled]), textarea:not([disabled])');
+    (firstField || modalRef.current?.querySelector(selector))?.focus();
 
     const handleTab = (e) => {
-      if (e.key !== 'Tab' || !focusable?.length) return;
+      if (e.key !== 'Tab') return;
+      const focusable = modalRef.current?.querySelectorAll(selector);
+      if (!focusable?.length) return;
       const first = focusable[0], last = focusable[focusable.length - 1];
       if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
@@ -40,7 +48,7 @@ export default function Modal({ isOpen, onClose, title, children, size = 'md', f
       document.removeEventListener('keydown', handleTab);
       window.removeEventListener('beforeunload', warnUnload);
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
   const sizes = { sm: 'max-w-md', md: 'max-w-lg', lg: 'max-w-2xl', xl: 'max-w-4xl', full: 'max-w-6xl' };
