@@ -266,6 +266,7 @@ export default function AdminGrupos() {
     try {
       await addIntegrante(selectedGrupo.id, parseInt(alumno.id));
       await loadIntegrantes(selectedGrupo.id);
+      await loadGrupos(); // actualizar el contador de integrantes en la tabla
       setBusquedaAlumno('');
       setResultadosBusqueda([]);
       setShowDropdown(false);
@@ -284,6 +285,7 @@ export default function AdminGrupos() {
       toast.success('Alumno removido del grupo');
       setRemoveTarget(null);
       await loadIntegrantes(selectedGrupo.id);
+      await loadGrupos(); // actualizar el contador de integrantes en la tabla
     } catch (error) {
       toast.error(error.response?.data?.error || 'Error al remover');
     } finally {
@@ -606,12 +608,17 @@ export default function AdminGrupos() {
       {/* Modal Integrantes con buscador dinámico */}
       {showIntegrantesModal && selectedGrupo && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <Card className="w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+          <Card
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Integrantes del grupo ${selectedGrupo.nombre}`}
+            className="w-full max-w-2xl max-h-[90vh] overflow-y-auto"
+          >
             <div className="flex items-center justify-between p-6 border-b border-gray-200">
               <h2 className="text-xl font-bold text-gray-800">
                 Integrantes - Grupo {selectedGrupo.nombre}
               </h2>
-              <button onClick={closeIntegrantesModal} className="p-2 hover:bg-gray-100 rounded-lg">
+              <button onClick={closeIntegrantesModal} aria-label="Cerrar integrantes" className="p-2 hover:bg-gray-100 rounded-lg">
                 ✕
               </button>
             </div>

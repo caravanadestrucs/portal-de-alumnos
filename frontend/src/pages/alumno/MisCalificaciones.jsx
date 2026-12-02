@@ -138,7 +138,7 @@ export default function MisCalificaciones() {
           <div className="flex items-center gap-2 mb-4">
             <MapIcon size={20} className="text-primary-600" />
             <h2 className="text-xl font-bold text-gray-800">Mapa Curricular</h2>
-            <span className="text-xs text-gray-400 ml-2">{graphMaterias.length} materias · 9 cuatrimestres</span>
+            <span className="text-xs text-gray-400 ml-2">{graphMaterias.length} {graphMaterias.length === 1 ? 'materia' : 'materias'} · 9 cuatrimestres</span>
           </div>
           <CurriculumGraph materias={graphMaterias} onMateriaClick={() => {}} />
         </Card>

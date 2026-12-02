@@ -205,7 +205,7 @@ export default function AdminCarreras() {
           <Map size={20} className="text-primary-600" />
           <h2 className="text-xl font-bold text-gray-800">Mapa Curricular</h2>
           <span className="text-xs text-gray-400 ml-2">
-            {loadingMaterias ? 'cargando…' : `${materias.length} materias · 9 cuatrimestres`}
+            {loadingMaterias ? 'cargando…' : `${materias.length} ${materias.length === 1 ? 'materia' : 'materias'} · 9 cuatrimestres`}
           </span>
         </div>
         {loadingMaterias ? (

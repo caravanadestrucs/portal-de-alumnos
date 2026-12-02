@@ -464,7 +464,7 @@ export default function AdminCalificaciones() {
                 <>
                   <span className="text-gray-400">|</span>
                   <span className="text-sm text-gray-500">
-                    {totalMaterias} materias ({withCalificacion} con calificación, {withoutCalificacion} pendientes)
+                    {totalMaterias} {totalMaterias === 1 ? 'materia' : 'materias'} ({withCalificacion} con calificación, {withoutCalificacion} pendientes)
                   </span>
                 </>
               )}

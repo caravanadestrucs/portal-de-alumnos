@@ -149,3 +149,21 @@ El usuario pidió revisión manual de distribuciones, sin suites automáticas. S
   `input[name="nombre"]`. Los demás modales (Profesores, Grupos, Admins, Materias, Periodos,
   Wiki) ya mantenían el foco correctamente.
 - Build ✅, 181/181 tests ✅.
+
+## Pasada humana (navegador propio, sin suites de búsqueda de bugs)
+
+Recorrido a mano: login, buscador escribiendo letra por letra (`PAGE` → resultados), formulario
+completo de alumno con Tab campo por campo, alta, sidebar colapsado, filtro por sede,
+selección múltiple, edición de alumno, paginación, edición de calificación y vista del alumno,
+panel de integrantes de un grupo. Capturas en `%TEMP%/opencode/humano/`.
+
+| Hallazgo | Estado |
+|---|---|
+| H-08 — Agregar/quitar integrante no actualizaba el contador de la tabla de grupos | FIXED: `loadGrupos()` tras add/remove |
+| M-09 — Panel "Integrantes" sin `role="dialog"` y botón ✕ sin `aria-label` | FIXED |
+| L-04 — "1 materias" en Calificaciones, Carreras y vista alumno | FIXED: singular/plural |
+| Foco al escribir en buscador y en el formulario | OK |
+| Orden de Tab en el formulario de alumno | OK |
+| Colapsar sidebar, filtro HUA, paginación, edición de nota | OK |
+
+Validación de los cambios: build ✅, 181/181 tests ✅.
