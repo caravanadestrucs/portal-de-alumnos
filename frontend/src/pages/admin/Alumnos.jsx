@@ -539,7 +539,17 @@ export default function AdminAlumnos() {
           </>
         }
       >
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form
+          onSubmit={handleSubmit}
+          onKeyDown={(e) => {
+            // El botón del footer está fuera del form: sin esto, Enter no envía.
+            if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') {
+              e.preventDefault();
+              handleSubmit(e);
+            }
+          }}
+          className="space-y-4"
+        >
           <div className="grid grid-cols-2 gap-4">
             <Input
               label="Nombre"

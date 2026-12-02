@@ -21,7 +21,8 @@ export default function Layout() {
         <Navbar onMenuClick={() => setSidebarOpen(true)} />
 
         <main className="px-4 pb-8 lg:px-8">
-          <div className="animate-fadeIn">
+          {/* sin transform: un ancestor con transform rompe el position:fixed de los modales */}
+          <div className="animate-pageIn">
             <Outlet />
           </div>
         </main>

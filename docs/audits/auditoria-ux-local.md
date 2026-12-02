@@ -167,3 +167,16 @@ panel de integrantes de un grupo. Capturas en `%TEMP%/opencode/humano/`.
 | Colapsar sidebar, filtro HUA, paginación, edición de nota | OK |
 
 Validación de los cambios: build ✅, 181/181 tests ✅.
+
+## Mejoras de modales + flujos poco convencionales
+
+| Hallazgo | Estado |
+|---|---|
+| H-09 — En una ventana baja (1272×554) el modal se salía del viewport: el footer quedaba en y=832 | FIXED. El wrapper `animate-fadeIn` de `Layout.jsx` conservaba un `transform` y rompía el `position:fixed`; se cambió por `animate-pageIn` (solo opacidad). Además `min-h-0` en el área scrolleable y footer `shrink-0`. Ahora el footer queda en y=512. |
+| M-10 — Enter dentro del formulario de alumno no enviaba | FIXED: `onKeyDown` en el `<form>` llama a `handleSubmit` |
+| M-11 — Clic accidental en el backdrop cerraba el modal y perdía lo escrito | FIXED: confirma "¿Descartar los cambios?" si hay campos con valor |
+| Mejora — `document.body.style.overflow` se restauraba a `unset` | Ahora restaura el valor previo |
+
+Flujos raros revisados en navegador propio: doble clic en Crear (1 solo POST), Shift+Tab desde el primer campo (va a "Cerrar modal"), Escape con un `<select>` abierto (cierra el dropdown, no el modal), texto de 190 caracteres con apóstrofo (aceptado), email de 200 caracteres (sin 5xx), panel de Sedes y de Asignaciones (abren/cierran con Escape). Capturas en `%TEMP%/opencode/humanoraro/` y `%TEMP%/opencode/humanomas/`.
+
+Validación: build ✅, 181/181 tests ✅.
