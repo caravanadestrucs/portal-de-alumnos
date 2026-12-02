@@ -118,3 +118,15 @@ Nuevos hallazgos confirmados con Playwright sobre la BD limpia:
 Además se detectó y corrigió una regresión del propio fix: al validar el número de control también en edición, los alumnos legacy con controles cortos dejaban de poder editarse. La validación de control ahora aplica solo al alta.
 
 Re-verificación: editar alumno ✅, alta inválida bloqueada sin POST ✅, backend rechaza email inválido con 400 ✅, mensaje del backend visible en duplicado ✅, Escape cierra los 3 modales ✅. `npm run build` ✅ y 181/181 tests ✅.
+
+## Quinta pasada — vista de alumno/profesor y calificaciones
+
+| Ítem | Resultado |
+|---|---|
+| Login alumno (`/alumno`, calificaciones, pagos, requisitos) | ✅ sin errores de consola, recarga profunda conserva sesión |
+| Login profesor (`/profesor`, calificaciones) | ✅ |
+| Importador de notas | ✅ (escala 0–10, no 0–100) |
+| Scoping sede_admin | ✅ lista filtrada y creación cross-sede 403 |
+| H-06 — panel admin mostraba "Sin calificar" aunque el alumno veía 8.7 | FIXED (commit `ced692a`) |
+
+Causa de H-06: al haber dos registros de calificación para la misma materia (uno autogenerado sin nota y otro con 8.7), el merge ordenaba por texto de periodo (`UNICO123` > `Cuatrimestre 1`) y elegía el vacío. Ahora prioriza el registro con calificación y desempata por id descendente. Verificado: el input "Final" del panel admin muestra 8.7. Build ✅, 181/181 tests ✅.
