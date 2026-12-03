@@ -180,3 +180,17 @@ Validación de los cambios: build ✅, 181/181 tests ✅.
 Flujos raros revisados en navegador propio: doble clic en Crear (1 solo POST), Shift+Tab desde el primer campo (va a "Cerrar modal"), Escape con un `<select>` abierto (cierra el dropdown, no el modal), texto de 190 caracteres con apóstrofo (aceptado), email de 200 caracteres (sin 5xx), panel de Sedes y de Asignaciones (abren/cierran con Escape). Capturas en `%TEMP%/opencode/humanoraro/` y `%TEMP%/opencode/humanomas/`.
 
 Validación: build ✅, 181/181 tests ✅.
+
+## Camino a 9.5 — verificación de producción
+
+| Ítem | Estado |
+|---|---|
+| Datos en nube | ✅ 7 carreras, 324 materias, 114 alumnos, 26 grupos; `/api/health` 200 |
+| Deploy real | ❌ detectado: el sitio servía **Vite dev** (`/@vite/client`, `/src/main.jsx`). De ahí venían los errores de proxy y el panel en 0. |
+| Fix deploy | Commit `68c5866`: Dockerfile multi-stage + nginx en puerto 3000, `try_files` SPA y proxy `/api` → `backend:5000`. Falta que la plataforma reconstruya la imagen. |
+| Duplicados de notas | En nube hay **137** pares alumno+materia con dos registros. Causa: el upsert incluía `periodo`/`anio` en la clave. Fix en `backend/routes/imports.py` (commit `68c5866`). La limpieza de los 137 existentes requiere consentimiento (backup en `%TEMP%/opencode/cloud_export_backup.json`). |
+| Rate limit del dashboard | Fix en `backend/extensions.py`: GET/HEAD/OPTIONS exentos del límite global; escrituras conservan sus límites. Verificado: 60 GET seguidos → 60×200. |
+| Recuperar contraseña | Bloqueante de configuración: `smtp_host` está vacío en la nube → 503. Necesita credenciales SMTP del dueño. |
+| Regresión E2E | 9 tests en `frontend/e2e/critical-flows.spec.js` cubren los bugs corregidos; 9/9 pasan contra el stack local. |
+
+Nota: el auto-deploy todavía no tomó el cambio de Dockerfile; al momento de cerrar esta pasada el sitio seguía sirviendo Vite dev.
