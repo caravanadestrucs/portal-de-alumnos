@@ -1,30 +1,27 @@
-# TODO Sprint 3: multi-stage build with nginx for prod
-FROM node:18-alpine
+# --- Builder: compila los assets estáticos con Vite ---
+FROM node:18-alpine AS builder
 
 WORKDIR /app
 
-# Copiar archivos de dependencias
+# Instalar dependencias primero para aprovechar la caché de capas de Docker.
 COPY package*.json ./
+RUN npm ci
 
-# Instalar dependencias
-RUN npm install
-
-# Build-time env for Vite (baked into JS)
+# Vite hornea estas variables en el bundle en tiempo de build.
 ARG VITE_API_URL
-ENV VITE_API_URL=$VITE_API_URL
 ARG VITE_ALUMNO_INVITE_TOKEN
-ENV VITE_ALUMNO_INVITE_TOKEN=$VITE_ALUMNO_INVITE_TOKEN
 ARG VITE_PROFESOR_INVITE_TOKEN
+ENV VITE_API_URL=$VITE_API_URL
+ENV VITE_ALUMNO_INVITE_TOKEN=$VITE_ALUMNO_INVITE_TOKEN
 ENV VITE_PROFESOR_INVITE_TOKEN=$VITE_PROFESOR_INVITE_TOKEN
 
-# Copiar el resto del código
 COPY . .
+RUN npm run build
 
-# Dar permisos de ejecución a vite
-RUN chmod +x node_modules/.bin/vite || true
+# --- Runtime: sirve los assets con nginx en el MISMO puerto 3000 ---
+FROM nginx:alpine
 
-# Exponer el puerto de desarrollo
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=builder /app/dist /usr/share/nginx/html
+
 EXPOSE 3000
-
-# Comando para desarrollo
-CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "3000"]

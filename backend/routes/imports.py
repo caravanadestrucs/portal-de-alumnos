@@ -1448,15 +1448,16 @@ def _execute_transaction(tipo, rows, admin_id):
                 })
 
             elif tipo == 'calificaciones':
-                # Upsert: buscar por unique constraint
+                # Una sola calificación por alumno+materia: el periodo/año no puede
+                # formar parte de la clave o cada importación crea un duplicado.
                 existing = Calificacion.query.filter_by(
                     alumno_id=row_data['alumno_id'],
                     materia_id=row_data['materia_id'],
-                    periodo=row_data['periodo'],
-                    anio=row_data['anio'],
                 ).first()
 
                 if existing:
+                    existing.periodo = row_data['periodo']
+                    existing.anio = row_data['anio']
                     existing.calificacion_final = row_data['calificacion_final']
                     existing.practica_1 = row_data['practica_1']
                     existing.practica_2 = row_data['practica_2']
