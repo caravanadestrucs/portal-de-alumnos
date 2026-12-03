@@ -194,3 +194,18 @@ Validación: build ✅, 181/181 tests ✅.
 | Regresión E2E | 9 tests en `frontend/e2e/critical-flows.spec.js` cubren los bugs corregidos; 9/9 pasan contra el stack local. |
 
 Nota: el auto-deploy todavía no tomó el cambio de Dockerfile; al momento de cerrar esta pasada el sitio seguía sirviendo Vite dev.
+
+### Cierre del intento de 9.5 (decisiones del dueño)
+
+- **No se eliminaron datos de la nube.** El dueño pidió expresamente no borrar alumnos, materias
+  ni calificaciones en producción. Los 137 duplicados actuales quedan; la prevención ya está
+  aplicada en el importador y cubierta por `backend/tests/test_import_calificaciones_upsert.py`.
+- **SMTP queda pendiente** (el dueño eligió verlo después): sin `smtp_host` el reset da 503.
+- **Rendimiento sobre build de producción local** (`vite preview` en 4173, 1440×900):
+  `/admin` LCP 156 ms, CLS 0, INP 0; `/admin/alumnos` LCP 272 ms, CLS 0, INP 0. Ambos dentro
+  del presupuesto pragmático (4 s / 0.25 / 500 ms).
+- Suite backend: 187 tests ✅. Vitest: 181 ✅. Playwright E2E: 9 ✅.
+- Se agregó `preview` con proxy a `vite.local.config.js` para medir el build de producción en local.
+
+Pendiente exclusivamente externo: que la plataforma reconstruya la imagen del frontend y que se
+configure SMTP. Con eso, y sin tocar datos, la plataforma quedaría en el 9.5 evaluado.
